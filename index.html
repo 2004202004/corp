@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>КорпПортал — Новый год</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: Tahoma, Verdana, Arial, sans-serif;
+    background: #EDEEF0; color: #2C2D2E; font-size: 13px;
+    padding-top: 74px; padding-bottom: 80px;
+  }
+  .hidden { display: none !important; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(30,58,95,.75); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .reg-card {
+    background: #fff; border-radius: 12px; padding: 32px 28px;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    text-align: center;
+  }
+  .reg-emoji { font-size: 48px; margin-bottom: 12px; }
+  .reg-card h2 { font-size: 20px; color: #2B587A; margin-bottom: 6px; }
+  .reg-card p { font-size: 12px; color: #999; margin-bottom: 22px; }
+  .reg-card input {
+    width: 100%; padding: 11px 14px; margin-bottom: 10px;
+    border: 1px solid #D9DEE5; border-radius: 8px;
+    font-size: 13px; font-family: inherit; outline: none;
+    transition: border-color .15s;
+  }
+  .reg-card input:focus { border-color: #5A7BA6; }
+  .reg-card button {
+    width: 100%; padding: 12px; margin-top: 8px;
+    background: linear-gradient(#5A7BA6, #45688E);
+    color: #fff; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: bold; cursor: pointer;
+    font-family: inherit; transition: opacity .15s;
+  }
+  .reg-card button:hover { opacity: .9; }
+  .reg-card button:disabled { opacity: .5; cursor: wait; }
+  .reg-error {
+    color: #E64646; font-size: 12px; margin-top: 10px;
+    min-height: 16px;
+  }
+
+  .header {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px;
+    background: linear-gradient(#5A7BA6, #45688E);
+    z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,.15);
+    overflow: hidden;
+  }
+  .header-inner {
+    max-width: 1100px; margin: 0 auto; height: 100%;
+    display: flex; align-items: center; gap: 16px; padding: 0 16px;
+    position: relative; z-index: 2;
+  }
+  .logo {
+    color: #fff; font-weight: bold; font-size: 18px;
+    white-space: nowrap; display: flex; align-items: center; gap: 6px;
+    cursor: pointer; user-select: none;
+  }
+  .search {
+    flex: 1; max-width: 320px;
+    background: rgba(255,255,255,.2);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 16px; padding: 6px 14px;
+    color: #fff; font-family: inherit; font-size: 13px; outline: none;
+  }
+  .search::placeholder { color: rgba(255,255,255,.7); }
+  .search:focus { background: rgba(255,255,255,.32); }
+  .header-user {
+    margin-left: auto; display: flex; align-items: center; gap: 8px;
+    color: #fff; font-size: 13px;
+  }
+  .header-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.5); object-fit: cover;
+    object-position: center 35%;
+  }
+  .header-logout {
+    background: rgba(255,255,255,.15); border: none; color: #fff;
+    font-size: 11px; padding: 4px 8px; border-radius: 6px;
+    cursor: pointer; font-family: inherit; margin-left: 6px;
+  }
+  .header-logout:hover { background: rgba(255,255,255,.25); }
+  .snowflake {
+    position: absolute; top: -10px; color: #fff; opacity: .35;
+    font-size: 10px; pointer-events: none;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 0; }
+    10% { opacity: .4; } 90% { opacity: .4; }
+    100% { transform: translateY(60px) rotate(360deg); opacity: 0; }
+  }
+
+  /* === ГИРЛЯНДА ПОД ШАПКОЙ === */
+  .garland {
+    position: fixed;
+    top: 48px;
+    left: 0; right: 0;
+    height: 26px;
+    z-index: 99;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 12px;
+    overflow: hidden;
+  }
+  .garland::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    top: 2px;
+    height: 2px;
+    background: rgba(255,255,255,.25);
+  }
+  .bulb {
+    position: relative;
+    width: 14px;
+    height: 22px;
+    margin-top: 2px;
+    border-radius: 0 0 8px 8px;
+    transform-origin: top center;
+    animation: bulbGlow 2.4s ease-in-out infinite;
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+  .bulb::before {
+    content: "";
+    position: absolute;
+    top: -3px; left: 50%;
+    transform: translateX(-50%);
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.35);
+  }
+  .bulb:nth-child(3n)   { animation-delay: .4s; }
+  .bulb:nth-child(3n+1) { animation-delay: .8s; }
+  .bulb:nth-child(4n)   { animation-delay: 1.2s; }
+  @keyframes bulbGlow {
+    0%,100% { opacity: .55; transform: scale(.95); }
+    50%     { opacity: 1;   transform: scale(1.12); }
+  }
+
+  .container {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; gap: 16px; padding: 16px;
+  }
+  .sidebar-left { width: 210px; flex-shrink: 0; }
+  .menu {
+    background: #fff; border-radius: 8px; padding: 6px 0;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+    position: sticky; top: 90px;
+  }
+  .menu-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px; color: #2B587A; font-size: 13px;
+    text-decoration: none; cursor: pointer; transition: background .15s;
+  }
+  .menu-item:hover { background: #F0F4F8; }
+  .menu-item.active { background: #E8EEF5; font-weight: bold; }
+
+  .feed { flex: 1; min-width: 0; }
+  .feed-title {
+    font-size: 16px; font-weight: bold; margin-bottom: 12px;
+    padding-left: 2px; display: flex; align-items: center; gap: 8px;
+  }
+
+  .post {
+    background: #fff; border-radius: 8px; padding: 12px 16px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+  }
+  .post-header { display: flex; gap: 10px; align-items: flex-start; }
+  .post-avatar {
+    width: 50px; height: 50px; border-radius: 6px;
+    flex-shrink: 0; object-fit: cover;
+    object-position: center 35%;
+  }
+  .post-author-block { flex: 1; min-width: 0; }
+  .post-author-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .post-author { font-weight: bold; color: #2B587A; font-size: 13px; }
+  .post-meta { color: #999; font-size: 11px; margin-top: 2px; }
+  .hero-badge {
+    background: linear-gradient(135deg,#FFF4D6,#FFE8A3);
+    color: #8B6914; font-size: 10px; font-weight: bold;
+    padding: 2px 8px; border-radius: 10px; border: 1px solid #F0DFA8;
+  }
+  .pinned-badge {
+    background: #E8EEF5; color: #5A7BA6; font-size: 10px;
+    font-weight: bold; padding: 2px 8px; border-radius: 10px;
+  }
+  .post-body { margin-left: 60px; margin-top: 10px; }
+  .post-text { font-size: 13px; line-height: 1.55; }
+
+  .post-photo-wrap { margin-top: 12px; }
+  .post-photo {
+    display: block;
+    max-width: 100%;
+    max-height: 460px;
+    border-radius: 8px;
+    cursor: zoom-in;
+    box-shadow: 0 1px 5px rgba(0,0,0,.15);
+    transition: opacity .15s;
+  }
+  .post-photo:hover { opacity: .93; }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 600;
+    background: rgba(0,0,0,.86);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; cursor: zoom-out;
+    animation: commentIn .2s ease;
+  }
+  .lightbox img {
+    max-width: 96%; max-height: 94%;
+    border-radius: 8px;
+    box-shadow: 0 12px 48px rgba(0,0,0,.6);
+  }
+
+  .achievement {
+    background: linear-gradient(135deg,#FFFBF0,#FFF4D6);
+    border: 1px solid #F0DFA8; border-left: 4px solid #D4A017;
+    border-radius: 8px; padding: 12px 14px; margin-top: 10px;
+    display: flex; gap: 12px; align-items: center;
+  }
+  .achievement-icon { font-size: 28px; flex-shrink: 0; }
+  .achievement-label {
+    font-size: 10px; font-weight: bold; color: #B8860B;
+    letter-spacing: .8px; text-transform: uppercase;
+  }
+  .achievement-text { font-size: 13px; color: #4A3B1A; margin-top: 3px; font-weight: 500; }
+
+  .ny-banner {
+    background: linear-gradient(135deg,#1E3A5F,#45688E 60%,#5A7BA6);
+    border-radius: 8px; padding: 26px 20px; margin-top: 10px;
+    text-align: center; color: #fff; position: relative; overflow: hidden;
+  }
+  .ny-banner::before {
+    content: "❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄";
+    position: absolute; top: 8px; left: 0; right: 0;
+    font-size: 13px; opacity: .25; white-space: nowrap;
+    animation: drift 12s linear infinite;
+  }
+  .ny-banner::after {
+    content: "❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅ ❄ ❅";
+    position: absolute; bottom: 8px; left: 0; right: 0;
+    font-size: 13px; opacity: .25; white-space: nowrap;
+    animation: drift 15s linear infinite reverse;
+  }
+  @keyframes drift { 0% { transform: translateX(0); } 100% { transform: translateX(-80px); } }
+  .ny-banner-emoji { font-size: 34px; line-height: 1; margin-bottom: 8px; position: relative; z-index: 1; }
+  .ny-banner-title { font-size: 18px; font-weight: bold; margin-bottom: 4px; position: relative; z-index: 1; }
+  .ny-banner-text { font-size: 12px; opacity: .85; position: relative; z-index: 1; }
+
+  .post-actions {
+    margin-left: 60px; margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid #F0F0F0;
+    display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  }
+  .action-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: none; border: none; cursor: pointer;
+    color: #999; font-size: 12px; font-family: inherit; padding: 2px 0;
+    transition: color .15s; user-select: none;
+  }
+  .action-btn:hover { color: #5A7BA6; }
+  .action-btn svg { width: 17px; height: 17px; transform-origin: center; }
+  .action-btn.liked { color: #E64646; }
+  .action-btn.liked:hover { color: #C93A3A; }
+  @keyframes heartPop {
+    0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); }
+  }
+
+  .gifts-row {
+    margin-left: 60px; margin-top: 8px;
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .gift-badge {
+    background: #F5F6F8; border-radius: 12px; padding: 3px 9px;
+    font-size: 12px; display: flex; align-items: center; gap: 4px;
+    animation: giftPop .3s ease;
+  }
+  @keyframes giftPop {
+    0% { transform: scale(0); opacity: 0; }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .gift-picker {
+    position: absolute; background: #fff; border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.18);
+    padding: 8px; display: flex; gap: 4px; z-index: 50;
+    animation: giftPop .2s ease;
+  }
+  .gift-option {
+    background: none; border: none; font-size: 22px;
+    width: 38px; height: 38px; border-radius: 8px;
+    cursor: pointer; transition: background .15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gift-option:hover { background: #F0F4F8; }
+
+  .comments { margin-left: 60px; margin-top: 8px; }
+  .comment { display: flex; gap: 8px; margin-bottom: 8px; animation: commentIn .25s ease; }
+  @keyframes commentIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .comment-avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; object-fit: cover; object-position: center 35%; }
+  .comment-body { background: #F5F6F8; border-radius: 12px; padding: 6px 11px; flex: 1; min-width: 0; }
+  .comment-author { font-weight: bold; color: #2B587A; font-size: 12px; }
+  .comment-text { font-size: 12px; margin-top: 2px; line-height: 1.4; word-wrap: break-word; }
+  .you-badge {
+    background: #E8EEF5; color: #5A7BA6; font-size: 9px;
+    padding: 1px 5px; border-radius: 6px; margin-left: 4px;
+    font-weight: bold; vertical-align: middle;
+  }
+  .comment-form { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .comment-form input {
+    flex: 1; border: 1px solid #D9DEE5; border-radius: 16px;
+    padding: 7px 14px; font-size: 12px; font-family: inherit;
+    outline: none; background: #FAFBFC;
+    transition: border-color .15s, background .15s;
+  }
+  .comment-form input:focus { border-color: #5A7BA6; background: #fff; }
+  .comment-submit {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: none; background: #5A7BA6; color: #fff;
+    cursor: pointer; font-size: 13px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .comment-submit:hover { background: #45688E; }
+
+  .sidebar-right { width: 230px; flex-shrink: 0; }
+  .widget {
+    background: #fff; border-radius: 8px; padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+  }
+  .widget-title {
+    font-size: 13px; font-weight: bold; margin-bottom: 12px;
+    padding-bottom: 10px; border-bottom: 1px solid #EDEEF0;
+  }
+  .stat { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; font-size: 12px; color: #666; }
+  .stat b { font-size: 18px; color: #2B587A; font-weight: bold; }
+
+  .wish-form {
+    background: #fff; border-radius: 8px; padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+  }
+  .wish-form textarea {
+    width: 100%; min-height: 70px; resize: vertical;
+    border: 1px solid #D9DEE5; border-radius: 8px;
+    padding: 10px 12px; font-size: 13px; font-family: inherit;
+    outline: none; background: #FAFBFC;
+  }
+  .wish-form textarea:focus { border-color: #5A7BA6; background: #fff; }
+  .wish-form button {
+    margin-top: 10px; background: linear-gradient(#5A7BA6,#45688E);
+    color: #fff; border: none; padding: 9px 20px;
+    border-radius: 8px; font-size: 13px; font-weight: bold;
+    cursor: pointer; font-family: inherit;
+  }
+  .wish-form button:hover { opacity: .9; }
+  .wish-card {
+    background: #fff; border-radius: 8px; padding: 14px 16px;
+    margin-bottom: 10px; display: flex; gap: 12px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+    animation: commentIn .25s ease;
+  }
+  .wish-avatar { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; object-fit: cover; object-position: center 35%; }
+  .wish-author { font-weight: bold; color: #2B587A; font-size: 13px; }
+  .wish-meta { font-size: 11px; color: #999; margin-top: 1px; }
+  .wish-text { font-size: 13px; margin-top: 6px; line-height: 1.5; }
+  .empty-state {
+    background: #fff; border-radius: 8px; padding: 40px 20px;
+    text-align: center; color: #999; font-size: 13px;
+  }
+
+  /* === ДНИ РОЖДЕНИЯ === */
+  .bd-header-card {
+    background: linear-gradient(135deg,#FFF4D6,#FFE8A3);
+    border-radius: 10px; padding: 16px 18px; margin-bottom: 12px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+    border: 1px solid #F0DFA8;
+  }
+  .bd-header-title { font-size: 15px; font-weight: bold; color: #8B6914; margin-bottom: 6px; }
+  .bd-header-sub { font-size: 12px; color: #7A5C10; line-height: 1.5; }
+
+  .bd-form {
+    background: #fff; border-radius: 8px; padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+  }
+  .bd-form-title { font-size: 13px; font-weight: bold; color: #2B587A; margin-bottom: 10px; }
+  .bd-form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .bd-form-row input,
+  .bd-form-row select {
+    flex: 1 1 140px; min-width: 0;
+    border: 1px solid #D9DEE5; border-radius: 8px;
+    padding: 9px 12px; font-size: 13px; font-family: inherit;
+    outline: none; background: #FAFBFC;
+  }
+  .bd-form-row input:focus,
+  .bd-form-row select:focus { border-color: #5A7BA6; background: #fff; }
+  .bd-add-btn {
+    background: linear-gradient(#5A7BA6,#45688E);
+    color: #fff; border: none; padding: 10px 20px;
+    border-radius: 8px; font-size: 13px; font-weight: bold;
+    cursor: pointer; font-family: inherit;
+  }
+  .bd-add-btn:hover { opacity: .9; }
+
+  .bd-month {
+    background: #fff; border-radius: 8px; margin-bottom: 10px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+    overflow: hidden;
+  }
+  .bd-month-title {
+    background: #F5F7FA; padding: 9px 16px;
+    font-size: 13px; font-weight: bold; color: #2B587A;
+    border-bottom: 1px solid #EDEEF0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .bd-month-count { font-size: 11px; color: #999; font-weight: normal; }
+  .bd-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #F5F6F8;
+  }
+  .bd-item:last-child { border-bottom: none; }
+  .bd-date {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: #E8EEF5; color: #2B587A;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: bold; flex-shrink: 0;
+  }
+  .bd-date .d { font-size: 17px; line-height: 1; }
+  .bd-date .m { font-size: 9px; text-transform: uppercase; opacity: .7; margin-top: 2px; }
+  .bd-info { flex: 1; min-width: 0; }
+  .bd-name { font-weight: bold; color: #2B587A; font-size: 13px; }
+  .bd-dept { font-size: 11px; color: #999; margin-top: 2px; }
+  .bd-soon {
+    background: #FFF4D6; border: 1px solid #F0DFA8; color: #8B6914;
+    font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 10px;
+    white-space: nowrap;
+  }
+  .bd-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .bd-congrats {
+    background: linear-gradient(#5A7BA6,#45688E);
+    color: #fff; border: none; border-radius: 16px;
+    padding: 5px 12px; font-size: 11px; font-family: inherit;
+    cursor: pointer; white-space: nowrap;
+  }
+  .bd-congrats:hover { opacity: .9; }
+  .bd-del {
+    background: none; border: 1px solid #E6C5C5; color: #E64646;
+    border-radius: 16px; padding: 4px 10px; font-size: 11px;
+    font-family: inherit; cursor: pointer;
+  }
+  .bd-del:hover { background: #FDF0F0; }
+
+  /* === СНЕЖНЫЙ ШАР === */
+  .predict-title-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .predict-title-row .feed-title { margin-bottom: 0; }
+  .predict-close {
+    background: #fff; border: none; width: 28px; height: 28px;
+    border-radius: 50%; cursor: pointer; color: #5A7BA6;
+    font-size: 15px; font-weight: bold; display: flex;
+    align-items: center; justify-content: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.15);
+    transition: background .15s, transform .15s;
+  }
+  .predict-close:hover { background: #E8EEF5; transform: scale(1.06); }
+
+  .fortune-card {
+    background: linear-gradient(180deg, #1E3A5F 0%, #2B4C6F 55%, #45688E 100%);
+    border-radius: 12px;
+    padding: 28px 20px 22px;
+    text-align: center;
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(30,58,95,.25);
+    position: relative;
+    overflow: hidden;
+  }
+  .fortune-card::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 20%, rgba(255,255,255,.14), transparent 60%);
+    pointer-events: none;
+  }
+  .globe-wrap {
+    position: relative;
+    width: 230px;
+    height: 250px;
+    margin: 0 auto 14px;
+    user-select: none;
+  }
+  .snow-globe {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,.75) 0%, rgba(255,255,255,.18) 18%, transparent 42%),
+      radial-gradient(circle at 50% 65%, #8FC3E8 0%, #4E86B8 48%, #234B75 100%);
+    border: 6px solid rgba(255,255,255,.75);
+    box-shadow:
+      inset 0 0 28px rgba(255,255,255,.45),
+      inset -10px -14px 30px rgba(10,30,60,.45),
+      0 12px 28px rgba(0,0,0,.35);
+    overflow: hidden;
+    transform-origin: 50% 88%;
+  }
+  .globe-inner-scene {
+    position: absolute; inset: 0;
+    pointer-events: none;
+  }
+  .globe-snow-base {
+    position: absolute; left: -10%; right: -10%; bottom: -6%;
+    height: 38%;
+    background: radial-gradient(ellipse at 50% 20%, #FFFFFF 0%, #DCEBFA 55%, #A8C8E8 100%);
+    border-radius: 50% 50% 0 0;
+    box-shadow: 0 -4px 14px rgba(255,255,255,.55);
+  }
+  .globe-tree {
+    position: absolute; left: 50%; bottom: 24%;
+    transform: translateX(-50%);
+    font-size: 56px; line-height: 1;
+    filter: drop-shadow(0 4px 6px rgba(0,30,60,.35));
+  }
+  .globe-star {
+    position: absolute; left: 50%; top: 18%;
+    transform: translateX(-50%);
+    font-size: 22px;
+    opacity: .9;
+    animation: starTwinkle 2.2s ease-in-out infinite;
+  }
+  @keyframes starTwinkle {
+    0%,100% { opacity: .6; transform: translateX(-50%) scale(.95); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.15); }
+  }
+  .globe-particle {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    opacity: .85;
+    box-shadow: 0 0 6px rgba(255,255,255,.9);
+    animation: particleFloat var(--dur, 3.5s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  @keyframes particleFloat {
+    0%,100% { transform: translate(0, 0) scale(.85); opacity: .55; }
+    50% { transform: translate(var(--dx, 6px), var(--dy, 10px)) scale(1.15); opacity: .95; }
+  }
+  .globe-base {
+    position: absolute;
+    left: 50%; bottom: 4px;
+    transform: translateX(-50%);
+    width: 160px; height: 30px;
+    border-radius: 8px 8px 14px 14px;
+    background: linear-gradient(180deg, #D4A017, #8B6914);
+    border: 1px solid rgba(255,255,255,.35);
+    box-shadow: 0 6px 14px rgba(0,0,0,.35);
+    z-index: 2;
+  }
+
+  .snow-globe.shaking { animation: globeShake 1.35s ease-in-out; }
+  .snow-globe.shaking .globe-particle { animation: snowStorm 1.35s ease-in-out; }
+  @keyframes globeShake {
+    0%   { transform: rotate(0deg) translateX(0); }
+    12%  { transform: rotate(-8deg) translateX(-6px); }
+    26%  { transform: rotate(8deg) translateX(6px); }
+    40%  { transform: rotate(-6deg) translateX(-4px); }
+    55%  { transform: rotate(6deg) translateX(4px); }
+    70%  { transform: rotate(-4deg) translateX(-2px); }
+    85%  { transform: rotate(3deg) translateX(2px); }
+    100% { transform: rotate(0deg) translateX(0); }
+  }
+  @keyframes snowStorm {
+    0% { transform: translate(0, 0) scale(1); opacity: .8; }
+    25% { transform: translate(calc(var(--dx, 8px) * -2.2), calc(var(--dy, 10px) * -2.4)) scale(1.4); opacity: 1; }
+    50% { transform: translate(calc(var(--dx, 8px) * 2.1), calc(var(--dy, 10px) * -1.2)) scale(1.25); opacity: .95; }
+    75% { transform: translate(calc(var(--dx, 8px) * -1.3), calc(var(--dy, 10px) * 1.8)) scale(1.1); opacity: .9; }
+    100% { transform: translate(0, 0) scale(1); opacity: .8; }
+  }
+
+  .fortune-title {
+    font-size: 18px; font-weight: bold; margin-bottom: 6px;
+    position: relative; z-index: 1;
+  }
+  .fortune-sub {
+    font-size: 12px; opacity: .82; margin-bottom: 16px;
+    position: relative; z-index: 1;
+  }
+  .fortune-box {
+    background: rgba(255,255,255,.94);
+    color: #2C2D2E;
+    border-radius: 10px;
+    padding: 16px 18px;
+    max-width: 520px;
+    margin: 0 auto 16px;
+    min-height: 74px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1.55;
+    font-weight: 500;
+    box-shadow: 0 4px 18px rgba(0,0,0,.22);
+    position: relative;
+    z-index: 1;
+  }
+  .fortune-box.reveal { animation: fortuneReveal .45s ease; }
+  @keyframes fortuneReveal {
+    from { opacity: 0; transform: translateY(8px) scale(.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .fortune-btn {
+    background: linear-gradient(#FFF4D6, #FFE08A);
+    color: #5A4210;
+    border: 2px solid rgba(255,255,255,.85);
+    border-radius: 24px;
+    padding: 11px 24px;
+    font-size: 14px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    transition: transform .15s, opacity .15s;
+    position: relative;
+    z-index: 1;
+  }
+  .fortune-btn:hover:not(:disabled) { transform: scale(1.04); }
+  .fortune-btn:disabled { opacity: .65; cursor: wait; }
+  .fortune-actions {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    margin-top: 10px; position: relative; z-index: 1;
+  }
+  .fortune-copy-btn {
+    background: rgba(255,255,255,.16);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.4);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .fortune-copy-btn:hover { background: rgba(255,255,255,.26); }
+  .fortune-back-wrap {
+    margin-top: 16px; position: relative; z-index: 1;
+  }
+  .fortune-back-btn {
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 18px;
+    padding: 8px 18px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .fortune-back-btn:hover { background: rgba(255,255,255,.22); }
+
+  /* === ЁЛКА === */
+  .tree-card {
+    background: #fff; border-radius: 12px; padding: 20px 16px 22px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
+    text-align: center;
+  }
+  .tree-sub { font-size: 12px; color: #999; margin-bottom: 14px; }
+  .toy-picker {
+    display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .toy-choice {
+    width: 42px; height: 42px; border-radius: 10px;
+    border: 2px solid transparent; background: #F5F6F8;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: border-color .15s, transform .15s;
+  }
+  .toy-choice:hover { transform: translateY(-2px); }
+  .toy-choice.active { border-color: #5A7BA6; background: #E8EEF5; }
+  .tree-wrap {
+    position: relative; width: 320px; height: 420px;
+    margin: 0 auto 14px; max-width: 100%;
+    user-select: none;
+  }
+  .tree-wrap svg { width: 100%; height: 100%; display: block; }
+  .tree-slots { position: absolute; inset: 0; }
+  .tree-slot {
+    position: absolute; width: 28px; height: 28px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .15s, opacity .15s;
+  }
+  .tree-slot.empty {
+    border: 2px dashed rgba(255,255,255,.6);
+    background: rgba(255,255,255,.08);
+    cursor: pointer; opacity: .55;
+  }
+  .tree-slot.empty:hover {
+    opacity: 1; transform: translate(-50%, -50%) scale(1.14);
+    background: rgba(255,255,255,.18);
+  }
+  .tree-slot.occupied { cursor: default; animation: toyPop .42s ease; }
+  @keyframes toyPop {
+    0% { transform: translate(-50%, -50%) scale(0) rotate(-25deg); opacity: 0; }
+    70% { transform: translate(-50%, -50%) scale(1.18) rotate(4deg); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+  }
+  .toy-ball {
+    width: 26px; height: 26px; border-radius: 50%; position: relative;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(255,255,255,0) 42%),
+      var(--c, #E64646);
+    box-shadow: 0 2px 6px rgba(0,0,0,.4), inset -2px -3px 7px rgba(0,0,0,.3);
+  }
+  .toy-ball::after {
+    content: ""; position: absolute; top: -5px; left: 50%;
+    transform: translateX(-50%);
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #D4A017; box-shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+  .toy-ball.small { width: 22px; height: 22px; }
+  .toy-ball.small::after { width: 6px; height: 6px; top: -4px; }
+  .toy-emoji {
+    font-size: 24px; line-height: 1;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.35));
+  }
+  .toy-emoji.small { font-size: 20px; }
+  .tree-stats { font-size: 12px; color: #666; margin-bottom: 14px; }
+  .back-btn {
+    background: #fff; border: 1px solid #D9DEE5; color: #2B587A;
+    border-radius: 18px; padding: 8px 18px;
+    font-size: 12px; font-family: inherit; cursor: pointer;
+  }
+  .back-btn:hover { background: #F0F4F8; }
+
+  /* ЗАМЕТНАЯ КНОПКА МУЗЫКИ */
+  #music-btn {
+    position: fixed; bottom: 22px; right: 22px; z-index: 90;
+    height: 54px; padding: 0 22px 0 18px; border-radius: 27px;
+    background: linear-gradient(135deg, #5A7BA6, #45688E);
+    border: 2px solid rgba(255,255,255,.85);
+    color: #fff; font-size: 14px; font-weight: bold; cursor: pointer;
+    font-family: inherit;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 6px 22px rgba(69,104,142,.55);
+    transition: transform .15s, box-shadow .15s;
+    animation: musicPulse 2.4s ease-in-out infinite;
+  }
+  #music-btn:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 8px 26px rgba(69,104,142,.7);
+  }
+  #music-btn.playing {
+    background: linear-gradient(135deg, #D4A017, #B8860B);
+    border-color: #FFF4D6;
+    box-shadow: 0 6px 24px rgba(212,160,23,.65);
+    animation: musicPlaying 1.4s ease-in-out infinite;
+  }
+  @keyframes musicPulse {
+    0%,100% { box-shadow: 0 6px 22px rgba(69,104,142,.55); }
+    50% { box-shadow: 0 6px 28px rgba(90,123,166,.95); }
+  }
+  @keyframes musicPlaying {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  /* === КНОПКА ОЧИСТКИ ТЕСТА === */
+  #cleanup-btn {
+    position: fixed; bottom: 86px; right: 22px; z-index: 91;
+    height: 40px; padding: 0 16px; border-radius: 20px;
+    background: linear-gradient(135deg, #C94A4A, #A83232);
+    border: 2px solid rgba(255,255,255,.85);
+    color: #fff; font-size: 12px; font-weight: bold; cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 16px rgba(168,50,50,.55);
+    transition: transform .15s;
+  }
+  #cleanup-btn:hover { transform: translateY(-1px) scale(1.03); }
+
+  /* === МОБИЛЬНАЯ ВЕРСИЯ === */
+  @media (max-width: 900px) {
+    .sidebar-right { display: none; }
+    .container { padding: 10px; flex-direction: column; gap: 10px; }
+    .sidebar-left {
+      display: block; width: 100%; flex-shrink: 0;
+      position: sticky; top: 72px; z-index: 45; margin-top: -2px;
+    }
+    .menu { display: flex; position: static; padding: 4px; gap: 3px; border-radius: 10px; }
+    .menu-item {
+      flex: 1 1 0; min-width: 0; justify-content: center;
+      padding: 8px 2px; border-radius: 7px; font-size: 10px;
+      white-space: nowrap; gap: 2px;
+    }
+    .feed-title { font-size: 15px; }
+    .post { padding: 12px 12px 14px; }
+    .post-body, .post-actions, .comments, .gifts-row { margin-left: 0; }
+    .post-actions { gap: 12px; }
+    .search { display: none; }
+    .globe-wrap { width: 190px; height: 210px; }
+    .snow-globe { width: 180px; height: 180px; }
+    .globe-base { width: 130px; height: 26px; }
+    .globe-tree { font-size: 44px; }
+    .tree-wrap { width: 280px; height: 368px; }
+    .tree-slot { width: 24px; height: 24px; }
+    .toy-ball { width: 22px; height: 22px; }
+    .toy-emoji { font-size: 20px; }
+    #music-btn { bottom: 14px; right: 14px; font-size: 12px; height: 46px; padding: 0 14px; }
+    #cleanup-btn { bottom: 68px; right: 14px; height: 36px; padding: 0 12px; font-size: 11px; }
+    .garland { top: 48px; height: 20px; padding: 0 6px; }
+    .bulb { width: 10px; height: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="reg-modal" class="overlay hidden">
+  <div class="reg-card">
+    <div class="reg-emoji">🎄</div>
+    <h2>Добро пожаловать!</h2>
+    <p>Корпоративный новогодний портал</p>
+    <input id="reg-name" placeholder="ФИО" autocomplete="off" maxlength="60">
+    <input id="reg-dept" placeholder="Отдел (необязательно)" maxlength="60">
+    <button id="reg-submit">Войти на портал</button>
+    <div class="reg-error" id="reg-error"></div>
+  </div>
+</div>
+
+<header class="header" id="header">
+  <div class="header-inner">
+    <div class="logo" id="logo">❄ КорпПортал</div>
+    <input class="search" placeholder="Поиск по порталу">
+    <div class="header-user hidden" id="header-user">
+      <img class="header-avatar" id="header-avatar" alt="">
+      <span id="header-name"></span>
+      <button class="header-logout" id="logout-btn" title="Сменить пользователя">×</button>
+    </div>
+  </div>
+</header>
+
+<div class="garland" aria-hidden="true">
+  <span class="bulb" style="color:#E64646;background:#E64646;"></span>
+  <span class="bulb" style="color:#FFE08A;background:#FFE08A;"></span>
+  <span class="bulb" style="color:#4A90D9;background:#4A90D9;"></span>
+  <span class="bulb" style="color:#27AE60;background:#27AE60;"></span>
+  <span class="bulb" style="color:#9B59B6;background:#9B59B6;"></span>
+  <span class="bulb" style="color:#E67E22;background:#E67E22;"></span>
+  <span class="bulb" style="color:#E64646;background:#E64646;"></span>
+  <span class="bulb" style="color:#FFE08A;background:#FFE08A;"></span>
+  <span class="bulb" style="color:#4A90D9;background:#4A90D9;"></span>
+  <span class="bulb" style="color:#27AE60;background:#27AE60;"></span>
+  <span class="bulb" style="color:#9B59B6;background:#9B59B6;"></span>
+  <span class="bulb" style="color:#E67E22;background:#E67E22;"></span>
+  <span class="bulb" style="color:#E64646;background:#E64646;"></span>
+  <span class="bulb" style="color:#FFE08A;background:#FFE08A;"></span>
+  <span class="bulb" style="color:#4A90D9;background:#4A90D9;"></span>
+</div>
+
+<div class="container">
+  <aside class="sidebar-left">
+    <nav class="menu" id="menu">
+      <a class="menu-item active" data-tab="feed">📰 Новости</a>
+      <a class="menu-item" data-tab="wishes">✨ Желания</a>
+      <a class="menu-item" data-tab="bd">🎂 ДР</a>
+      <a class="menu-item" data-tab="tree">🎄 Ёлка</a>
+      <a class="menu-item" data-tab="predict">🔮 2027</a>
+    </nav>
+  </aside>
+
+  <main class="feed" id="main-content"></main>
+
+  <aside class="sidebar-right">
+    <div class="widget">
+      <div class="widget-title">🎄 Итоги года</div>
+      <div class="stat"><b>∞</b> достижений</div>
+      <div class="stat"><b id="stat-likes">0</b> лайков</div>
+      <div class="stat"><b id="stat-comments">0</b> комментариев</div>
+      <div class="stat"><b id="stat-gifts">0</b> подарков</div>
+    </div>
+  </aside>
+</div>
+
+<button id="music-btn" title="Включить Jingle Bells">🎵 Включить Jingle Bells</button>
+<button id="cleanup-btn" class="hidden" title="Очистить тестовые данные">🧹 Очистить тест</button>
+
+<script>
+/* =========================================================
+   ⚙️ КОНФИГ SUPABASE
+   ========================================================= */
+const SUPABASE_URL = 'https://vlsgsecsbdzyomgyuilv.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_RUxalzW1XL-ComK8oKToTA_AxoB-gLo';
+
+/* =========================================================
+   📸 ФОТО
+   ========================================================= */
+const PHOTO_MAP = {
+  'Вика': 'vika.jpg',
+  'Аня': 'anya.jpg',
+  'Женя': 'zhenya.jpg',
+  'Катя': 'katya.jpg',
+  'Анна П.': 'me.jpg',
+  'Паша': 'pasha.jpg',
+  'Завен': 'zaven.jpg',
+  'Глеб': 'gleb.jpg',
+  'Дима': 'dima.jpg',
+  'Катя Г.': 'katya_g.jpg',
+  'Женя З.': 'zhenya_z.jpg',
+  'Игорь': 'igor.jpg',
+  'Надя': 'nadya.jpg',
+  'Корпоративный портал': null,
+};
+
+/* =========================================================
+   🔮 ПРЕДСКАЗАНИЯ НА 2027
+   ========================================================= */
+const FORTUNES = [
+  '2027 принесёт много интересных проектов — и ни одного скучного созвона в пятницу вечером.',
+  'В 2027 году план будет перевыполнен так быстро, что придётся придумывать новые цели.',
+  '2027 — год неожиданных инсайтов, тёплого кофе и очень удачных релизов.',
+  'В 2027 году все дедлайны будут с запасом, а принтер перестанет капризничать.',
+  'Звёзды говорят: в 2027 году ваш профессионализм заметят даже те, кто обычно не читает письма.',
+  '2027 принесёт повышение, отпуск мечты и ещё один уютный плед в офис.',
+  'В 2027 году коллеги оценят вашу гениальность, а руководство — вашу пунктуальность.',
+  '2027 обещает минимум авралов и максимум поводов для гордости.',
+  'В новом году ваши идеи будут звучать убедительнее, чем презентация нового смартфона.',
+  '2027 — идеальный год, чтобы закрыть все гештальты и открыть пару новых перспектив.',
+  'Снежный шар подсказывает: в 2027 году будет больше поводов для радости и меньше — для правок «надо переделать».',
+  'В 2027 году удача будет следовать за вами, а за ней — бонусы и приятные новости.',
+  '2027 год сулит крепкий сон, здоровый баланс и проекты, которые приятно показывать руководству.',
+  'Вас ждут интересные знакомства, сильная команда и кофе, который всегда будет горячим.',
+  '2027 принесёт признание: в какой-то момент вам начнут аплодировать стоя (хотя бы мысленно).',
+  'Главный тренд 2027: ваши идеи попадают точно в цель с первого раза.',
+  'В 2027 году будет меньше хаоса, больше смысла и как минимум одна очень классная поездка.',
+  'Звёзды обещают: в 2027 году вы станете тем человеком, к которому идут за советом и хорошим настроением.',
+  '2027 — время смелых задач и больших побед. И маленьких пятничных тортиков.',
+  'Снегопад говорит: всё запланированное сбудется, а незапланированное окажется приятным сюрпризом.',
+  'В 2027 году ваш внутренний критик уйдёт в отпуск, а внутренний чемпион выйдет на сцену.',
+  '2027 принесёт много поводов сказать «мы это сделали!» и ни одного — сказать «опять 25».',
+  'Ваш 2027: стабильный рост, интересные вызовы и коллеги, с которыми хочется работать.',
+  'В 2027 году всё сложное станет понятным, а понятное — лёгким.',
+  'Предсказание: в 2027 году вы точно найдёте время на то, до чего руки не доходили в 2026-м.'
+];
+
+/* =========================================================
+   🎂 ДНИ РОЖДЕНИЯ
+   ========================================================= */
+const BIRTHDAYS_DEFAULT = [
+  { name: 'Аня',   dept: 'Офис',        day: 3,  month: 2 },
+  { name: 'Лера',  dept: 'Рук-во',      day: 10, month: 2 },
+  { name: 'Эрик',  dept: 'Склад',       day: 18, month: 2 },
+  { name: 'Айдана',dept: 'Упаковщица',  day: 17, month: 3 },
+  { name: 'Женя',  dept: 'Офис',        day: 28, month: 3 },
+  { name: 'Денис', dept: 'Склад',       day: 12, month: 4 },
+  { name: 'Аня',   dept: 'Офис',        day: 20, month: 4 },
+  { name: 'Глеб',  dept: 'Склад',       day: 6,  month: 6 },
+  { name: 'Андрей',dept: 'Рук-во',      day: 9,  month: 7 },
+  { name: 'Даня',  dept: 'Склад',       day: 17, month: 7 },
+  { name: 'Женя (нач)', dept: 'Склад',  day: 3,  month: 8 },
+  { name: 'Вика',  dept: 'Офис',        day: 8,  month: 8 },
+  { name: 'Алена', dept: 'Офис',        day: 23, month: 8 },
+  { name: 'Паша',  dept: 'Офис',        day: 31, month: 10 },
+  { name: 'Дима Ш',dept: 'Офис',        day: 14, month: 11 },
+  { name: 'Глеб',  dept: 'Офис',        day: 21, month: 11 },
+  { name: 'Катя Г',dept: 'Офис',        day: 29, month: 11 },
+  { name: 'Катя Т',dept: 'Офис',        day: 4,  month: 12 },
+  { name: 'Саша',  dept: 'Рук-во',      day: 18, month: 12 },
+];
+
+/* =========================================================
+   🎄 ЁЛКА
+   ========================================================= */
+const TOY_TYPES = {
+  'ball-red':    { kind: 'ball',  color: '#E64646', label: 'Красный шар' },
+  'ball-gold':   { kind: 'ball',  color: '#D4A017', label: 'Золотой шар' },
+  'ball-blue':   { kind: 'ball',  color: '#4A90D9', label: 'Синий шар' },
+  'ball-green':  { kind: 'ball',  color: '#27AE60', label: 'Зелёный шар' },
+  'ball-purple': { kind: 'ball',  color: '#9B59B6', label: 'Фиолетовый шар' },
+  'star':        { kind: 'emoji', emoji: '⭐',      label: 'Звезда' },
+  'snowflake':   { kind: 'emoji', emoji: '❄️',      label: 'Снежинка' },
+  'bell':        { kind: 'emoji', emoji: '🔔',      label: 'Колокольчик' },
+};
+
+const TREE_SLOTS = [
+  [160, 90],
+  [130, 150], [160, 150], [190, 150],
+  [100, 210], [130, 210], [160, 210], [190, 210], [220, 210],
+  [105, 270], [127, 270], [149, 270], [171, 270], [193, 270], [215, 270],
+  [65, 330], [103, 330], [141, 330], [179, 330], [217, 330], [255, 330],
+];
+
+const MAX_TOYS_PER_USER = 3;
+
+/* =========================================================
+   🧩 ПОСТЫ
+   ========================================================= */
+function getPosts() {
+  return [
+    {
+      id: 'pinned', pinned: true,
+      authorName: 'Корпоративный портал',
+      authorDept: '',
+      time: '31 декабря, 18:00',
+      text: '🎄 Дорогие коллеги! Этот год был непростым, но мы справились. Давайте вспомним, кем мы можем гордиться. Листайте ленту — впереди много поводов для радости!',
+      banner: true, initialLikes: 156,
+    },
+    {
+      id: 'vika',
+      authorName: 'Вика',
+      authorDept: '',
+      time: '2 января, 10:15', hero: true,
+      text: `Вика — человек с характером: милая и добрая, но лучше не проверять её терпение. Летом от её яблок невозможно увернуться, а на даче она одинаково уверенно дружит с огородом и ремонтом. В этом году освоила вязание носочков — по скорости можно подумать, что она решила выполнить пятилетку за три дня. А ещё Вика — королева табличек и повелительница Excel: добавила в работу компании 10 500 крутых и полезных таблиц, освоила нейросети и уверенно работает с разными аккаунтами на разных маркетплейсах. Ждём новых урожаев, тёплых носков и идеальных сводок 🧶`,
+      achievement: { icon: '🍎', title: 'Садовая дипломатия и 10 500 таблиц', text: 'Яблоки, ремонт, вязание, нейросети и Excel' },
+      initialLikes: 54,
+    },
+    {
+      id: 'anya',
+      authorName: 'Аня',
+      authorDept: '',
+      time: '2 января, 12:40', hero: true,
+      text: `Аня — исследователь по призванию: Азия, небанальные места, локальные истории. Недавно пробежала марафон в очень бодрой компании — говорят, темп задавали опытные участники. В работе тоже без простоя: успешный запуск леггинсов и термобелья, а наполнителей в 2026 году продали в 5 раз больше, чем в 2025-м — и это ещё без бентонита, но уже с ТГ-каналом. Начала погружаться в рекламу своих товаров: теперь Аня не только продаёт, но и продвигает. Аня выбирает то, что не лежит на поверхности, и умеет находить вдохновение там, где остальные проходят мимо 🌏`,
+      achievement: { icon: '🌏', title: 'Азиатский маршрут и рост продаж', text: 'Путешествия, марафон, леггинсы, термобельё и наполнители ×5' },
+      initialLikes: 47,
+    },
+    {
+      id: 'zhenya',
+      authorName: 'Женя',
+      authorDept: '',
+      time: '3 января, 09:30', hero: true,
+      text: `Женя — человек настроения. Занимается музыкой в очень необычном стиле, что-то миксует и сводит — судя по отзывам, получается классно. Если в следующем году у офиса появится собственный саундтрек, мы будем знать, кого благодарить. В рабочей жизни тоже сдвиги: полюбил наши таблицы (да-да, бывает и такое), переключил приоритетные аккаунты на WB и нашёл нам хорошего дизайнера. Теперь у нас есть и звук, и дизайн 🎧`,
+      achievement: { icon: '🎧', title: 'Музыка, таблицы и WB', text: 'Необычный стиль, любовь к таблицам, WB и новый дизайнер' },
+      initialLikes: 39,
+    },
+    {
+      id: 'katya',
+      authorName: 'Катя',
+      authorDept: '',
+      time: '3 января, 14:10', hero: true,
+      text: `Катя — человек, который не боится работы: если что-то предложили, она уже взялась. За год освоила сразу две новые профессии — помощника оптового менеджера и менеджера по ВЭД. Получила богатый опыт общения с приставами: теперь умеет договариваться с кем угодно. А ещё упаковала 250 столов за один день — судя по скорости, если попросить, она и склад соберёт за выходные. Ну и носки с прикольными принтами, куда же без них 🧦`,
+      achievement: { icon: '🧰', title: 'Надёжные руки и два новых диплома', text: 'Опт, ВЭД, приставы и 250 столов за день' },
+      initialLikes: 42,
+    },
+    {
+      id: 'anna',
+      authorName: 'Анна П.',
+      authorDept: '',
+      time: '3 января, 16:45', hero: true,
+      text: `Полтора месяца в компании — а у Анны уже закрытый штат кладовщиков (даже с запасом), новый продакт в команде и собранный с нуля новогодний портал. Склад работает без авралов, коробки больше не играют в прятки, а у нас есть место, где можно ставить лайки, вешать игрушки на ёлку и трясти снежный шар. В планах — Италия, в руке — кола зеро 🥤`,
+      achievement: { icon: '📦', title: 'Склад, продакт и этот портал', text: 'Штат закрыт, продакт в команде, а этот портал — её рук дело' },
+      initialLikes: 84,
+    },
+    {
+      id: 'pasha',
+      authorName: 'Паша',
+      authorDept: '',
+      time: '4 января, 11:00', hero: true,
+      text: `Паша — наш любимый собеседник: с ним можно и поспорить, и посмеяться. Прошёл все игры на телефоне, теперь, судя по всему, либо разрабатывает свою, либо держит топ-1 клана в Royale. За год — большие проекты с ДНС и старт Глобуса, плюс начало работы с непосредственным подчинённым. А ещё Паша стал задерживаться на корпоративных мероприятиях на 10 минут дольше — для кого-то мелочь, а для нас целый шаг к новому уровню корпоративной культуры. Если где-то что-то случилось — ищи Пашу 📱`,
+      achievement: { icon: '📱', title: 'Большие проекты и новые высоты', text: 'ДНС, Глобус, подчинённый и +10 минут на корпоративах' },
+      initialLikes: 51,
+    },
+    {
+      id: 'zaven',
+      authorName: 'Завен',
+      authorDept: '',
+      time: '4 января, 15:20', hero: true,
+      text: `Завен хорошо влился в коллектив и уверенно подхватил текущих оптовых клиентов, помогая Паше. Уже собрал большую базу потенциальных новых клиентов — и продолжает её расширять. Отдельная история — клиент из Улан-Удэ, с которым идёт долгая переписка: заказа пока нет, зато переписка уже стала медитативной практикой и, кажется, скоро получит статус корпоративного ритуала. Ещё у Завена есть смелая идея продать в опт интернет-кабель — товар-то хороший, главное правильно зайти. Судя по настойчивости Завена, у этих планов есть все шансы. Мы рады, что он с нами, и ждём новых побед 🤝`,
+      achievement: { icon: '🤝', title: 'Оптовый старт — подхватил клиентов и собрал базу', text: 'Текущие оптовики, база новых клиентов, Улан-Удэ и смелые планы' },
+      initialLikes: 38,
+    },
+    {
+      id: 'gleb',
+      authorName: 'Глеб',
+      authorDept: '',
+      time: '5 января, 10:05', hero: true,
+      text: `Глеб за пару месяцев успел жениться, взять квартиру в ипотеку и машину в кредит — скорость, с которой он закрывает большие жизненные сделки, впечатляет. А в работе получил заслуженное прозвище «ДНСовский тигр» — и, кажется, оно ему идёт. Почти разобрался с посудой (осталось чуть-чуть, мы верим), а продажи столиков выросли на 5000 штук против 2025 года. Если что — мы рядом, особенно когда нужно помочь с переездом 🏠🚗`,
+      achievement: { icon: '🐯', title: 'ДНСовский тигр', text: 'Женитьба, квартира, машина, посуда и +5000 столиков' },
+      initialLikes: 45,
+    },
+    {
+      id: 'dima',
+      authorName: 'Дима',
+      authorDept: '',
+      time: '5 января, 12:30', hero: true,
+      text: `Дима — уверенный игрок в падл-теннис, даже занимал первые места. Именно Дима заселил к нам рыбок, креветок и цветы — всё, что радует глаз в офисе. Ответственность он иногда делит с коллективом, поэтому рыбки периодически устраивают нам небольшие сюрпризы. Мы всё видим и ценим. А в работе — установка и запуск упаковочной машины, запуск FBS по своей категории и первые закупки из Китая. Если где-то пахнет новым оборудованием и международной логистикой — это Дима 🐠`,
+      achievement: { icon: '🏓', title: 'Падл-теннис, упаковочная машина и Китай', text: 'Упаковочная машина, FBS и первые закупки из Китая' },
+      initialLikes: 40,
+    },
+    {
+      id: 'katya_g',
+      authorName: 'Катя Г.',
+      authorDept: '',
+      time: '6 января, 10:00', hero: true,
+      text: `Катя — человек, который умеет превращать визуал в результат. Она успешно провела серию АБ-тестов с собственной инфографикой, и цифры говорят сами за себя: решения, принятые на основе данных, работают. В коллектив Катя влилась настолько органично, что кажется, будто она была с нами всегда. Отдельная гордость — умение не только закрывать поставленные задачи, но и брать на себя собственные инициативы: Катя не ждёт, пока ей что-то поручат, а сама находит, где можно сделать лучше. Такой подход делает команду сильнее — и это только начало 🎨`,
+      achievement: { icon: '🎨', title: 'Инфографика, АБ-тесты и собственные инициативы', text: 'АБ-тесты с инфографикой, органичная интеграция и проактивность' },
+      initialLikes: 36,
+    },
+    {
+      id: 'zhenya_z',
+      authorName: 'Женя З.',
+      authorDept: '',
+      time: '6 января, 13:15', hero: true,
+      text: `Женя — начальник склада, который умеет наводить порядок не только на полках, но и в процессах. За год — успешная интеграция oShip, переход склада на семидневку и бодро начатый переезд с третьего этажа. Последнее — отдельный вид спорта: перевезти склад так, чтобы ничего не потерялось, — задача не для слабых духом. Женя справляется и, кажется, ещё и получает от этого удовольствие 📦`,
+      achievement: { icon: '📦', title: 'Склад нового уровня и бодрый переезд', text: 'oShip, семидневка и переезд с третьего этажа' },
+      initialLikes: 44,
+    },
+    {
+      id: 'igor',
+      authorName: 'Игорь',
+      authorDept: '',
+      time: '7 января, 10:00', hero: true,
+      text: `Игорь — наш краснодарский гуру рекламы и продвижения товаров. С ним у рекламы появились отличные показатели на ZDK OZON, а ещё он собрал свой аналитический инструмент для управления рекламой — теперь цифры под контролем. Жил в Корее, подумывает завести ютуб-канал (ждём!), а дома его ждёт клёвая собака Бэни. В свободное время катался на нашем сапборде — и, судя по всему, остался доволен. Если нужно что-то продвинуть — это к Игорю 📊`,
+      achievement: { icon: '📊', title: 'Краснодарский гуру рекламы', text: 'ZDK OZON, свой аналитический инструмент, Корея и Бэни' },
+      initialLikes: 35,
+    },
+    {
+      id: 'nadya',
+      authorName: 'Надя',
+      authorDept: '',
+      time: '7 января, 13:00', hero: true,
+      text: `Надя — наша связь с Казахстаном и причина, по которой мы можем считать себя международной компанией. У неё большая и дружная семья: трое детей, три собаки и два кота — и везде нужно успеть. В работе уверенно держит режим многозадачности, а в свободное время выбирается на природу, осваивает сноуборд и рукодельничает. Кажется, у неё в сутках больше часов, чем у остальных 🌍`,
+      achievement: { icon: '🌍', title: 'Международный масштаб и всё успевать', text: 'Казахстан, большая семья и режим многозадачности' },
+      initialLikes: 33,
+    },
+  ];
+}
+
+const GIFTS = [
+  { type: 'tree',     emoji: '🎄', label: 'Ёлка' },
+  { type: 'snowman',  emoji: '⛄', label: 'Снеговик' },
+  { type: 'gift',     emoji: '🎁', label: 'Подарок' },
+  { type: 'champ',    emoji: '🍾', label: 'Шампанское' },
+  { type: 'star',     emoji: '🌟', label: 'Звезда' },
+  { type: 'glass',    emoji: '🥂', label: 'Бокал' },
+];
+
+let currentUser = null;
+let allComments = [];
+let allLikes = [];
+let allGifts = [];
+let allWishes = [];
+let allTreeToys = [];
+let allBirthdays = [];
+let currentTab = 'feed';
+let lastFortune = '';
+let globeTimer = null;
+let selectedToy = 'ball-red';
+
+const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const PALETTE = [
+  ['#E85D75','#C94A6A'], ['#4A90D9','#357ABD'], ['#9B59B6','#7D3C98'],
+  ['#27AE60','#1E8449'], ['#E67E22','#CA6F1E'], ['#16A085','#117A65'],
+  ['#D4A017','#B8860B'], ['#5B6ABF','#3F4A8A'], ['#45688E','#2B4C6F'],
+];
+
+function hashColors(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+  return PALETTE[Math.abs(h) % PALETTE.length];
+}
+
+function initialsOf(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function makeGradientAvatar(name) {
+  const [c1, c2] = hashColors(name);
+  const ini = initialsOf(name);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/>
+    </linearGradient></defs>
+    <rect width="100" height="100" fill="url(#a)"/>
+    <text x="50" y="52" font-family="Tahoma, Arial, sans-serif" font-size="36"
+      font-weight="bold" fill="#fff" text-anchor="middle"
+      dominant-baseline="central">${ini}</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function sameName(a, b) {
+  if (!a || !b) return false;
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+function getPhotoCandidates(name) {
+  const base = PHOTO_MAP[name] || null;
+  if (!base) return [];
+  const clean = base.replace(/^photos\//, '');
+  return [clean, 'photos/' + clean];
+}
+
+function avatarImg(name, cls) {
+  const fallback = makeGradientAvatar(name);
+  const cands = getPhotoCandidates(name);
+  if (!cands.length) {
+    return `<img class="${cls}" src="${fallback}" alt="${name}">`;
+  }
+  const primary = cands[0];
+  const secondary = cands[1] || fallback;
+  return `<img class="${cls}" src="${primary}" alt="${name}"
+    onerror="if(!this.dataset.tried){this.dataset.tried=1;this.src='${secondary}';}else{this.onerror=null;this.src='${fallback}';}">`;
+}
+
+function postPhotoHtml(name) {
+  const cands = getPhotoCandidates(name);
+  if (!cands.length) return '';
+  const primary = cands[0];
+  const secondary = cands[1] || '';
+  return `<div class="post-photo-wrap">
+    <img class="post-photo" src="${primary}" alt="${escapeHtml(name)}"
+      onerror="if(!this.dataset.tried && '${secondary}'){this.dataset.tried=1;this.src='${secondary}';}else{this.parentElement.remove();}">
+  </div>`;
+}
+
+async function loadAllData() {
+  try {
+    const [c, l, g, w, t, b] = await Promise.all([
+      supa.from('comments').select('*').order('created_at', { ascending: true }),
+      supa.from('likes').select('*'),
+      supa.from('gifts').select('*'),
+      supa.from('wishes').select('*').order('created_at', { ascending: false }),
+      supa.from('tree_toys').select('*'),
+      supa.from('birthdays').select('*'),
+    ]);
+    allComments = c.data || [];
+    allLikes = l.data || [];
+    allGifts = g.data || [];
+    allWishes = w.data || [];
+    allTreeToys = t.data || [];
+    allBirthdays = (b.data && b.data.length) ? b.data : BIRTHDAYS_DEFAULT.map((x, i) => ({ ...x, id: 'def-' + i }));
+  } catch (e) {
+    console.error('Ошибка загрузки:', e);
+    allBirthdays = BIRTHDAYS_DEFAULT.map((x, i) => ({ ...x, id: 'def-' + i }));
+  }
+}
+
+function setupRealtime() {
+  supa.channel('comments-rt')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, p => {
+      allComments.push(p.new);
+      rerenderFeedSoft();
+    }).subscribe();
+
+  supa.channel('likes-rt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, async () => {
+      const { data } = await supa.from('likes').select('*');
+      allLikes = data || [];
+      rerenderFeedSoft();
+    }).subscribe();
+
+  supa.channel('gifts-rt')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gifts' }, p => {
+      allGifts.push(p.new);
+      rerenderFeedSoft();
+    }).subscribe();
+
+  supa.channel('wishes-rt')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wishes' }, p => {
+      allWishes.unshift(p.new);
+      if (currentTab === 'wishes') renderWishes();
+    }).subscribe();
+
+  supa.channel('tree-toys-rt')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tree_toys' }, p => {
+      if (!allTreeToys.find(t => t.id === p.new.id)) {
+        allTreeToys.push(p.new);
+        if (currentTab === 'tree') renderTree();
+      }
+    }).subscribe();
+
+  supa.channel('birthdays-rt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'birthdays' }, async () => {
+      const { data } = await supa.from('birthdays').select('*');
+      if (data && data.length) allBirthdays = data;
+      if (currentTab === 'bd') renderBirthdays();
+    }).subscribe();
+}
+
+function rerenderFeedSoft() {
+  const active = document.activeElement;
+  const activePostId = active && active.closest('.post') ? active.closest('.post').dataset.id : null;
+  const isInput = active && active.matches('.comment-form input');
+
+  if (currentTab === 'feed') renderFeed();
+
+  if (isInput && activePostId) {
+    const el = document.querySelector(`.post[data-id="${activePostId}"] .comment-form input`);
+    if (el) el.focus();
+  }
+  updateStats();
+}
+
+function renderCorpPhoto() {
+  const cands = ['corp.jpg', 'photos/corp.jpg'];
+  return `<div class="post-photo-wrap" style="margin-top:12px;">
+    <img class="post-photo" src="${cands[0]}" alt="Корпоратив"
+      onerror="if(!this.dataset.tried){this.dataset.tried=1;this.src='${cands[1]}';}else{this.parentElement.remove();}"
+      style="max-height:420px;width:100%;object-fit:cover;">
+  </div>`;
+}
+
+function renderBanner() {
+  return `<div class="ny-banner">
+    <div class="ny-banner-emoji">🎄</div>
+    <div class="ny-banner-title">С наступающим Новым годом!</div>
+    <div class="ny-banner-text">Подводим итоги и чествуем героев года</div>
+  </div>`;
+}
+
+function renderAchievement(a) {
+  return `<div class="achievement">
+    <div class="achievement-icon">${a.icon}</div>
+    <div>
+      <div class="achievement-label">${a.title}</div>
+      <div class="achievement-text">${a.text}</div>
+    </div>
+  </div>`;
+}
+
+function postLikesCount(post) {
+  return post.initialLikes + allLikes.filter(l => l.post_id === post.id).length;
+}
+
+function userLikedPost(post) {
+  if (!currentUser) return false;
+  return allLikes.some(l => l.post_id === post.id && sameName(l.user_name, currentUser.name));
+}
+
+function postComments(post) {
+  return allComments.filter(c => c.post_id === post.id);
+}
+
+function postGifts(post) {
+  return allGifts.filter(g => g.post_id === post.id);
+}
+
+function renderComment(c) {
+  const isYou = currentUser && sameName(c.author_name, currentUser.name);
+  return `<div class="comment">
+    ${avatarImg(c.author_name, 'comment-avatar')}
+    <div class="comment-body">
+      <div class="comment-author">${escapeHtml(c.author_name)}${isYou ? ' <span class="you-badge">вы</span>' : ''}</div>
+      <div class="comment-text">${escapeHtml(c.text)}</div>
+    </div>
+  </div>`;
+}
+
+function renderGiftsRow(post) {
+  const gifts = postGifts(post);
+  if (gifts.length === 0) return '';
+  const counts = {};
+  gifts.forEach(g => { counts[g.gift_type] = (counts[g.gift_type] || 0) + 1; });
+  const badges = Object.entries(counts).map(([type, cnt]) => {
+    const g = GIFTS.find(x => x.type === type);
+    if (!g) return '';
+    return `<span class="gift-badge" title="${g.label}">${g.emoji} ${cnt}</span>`;
+  }).join('');
+  return `<div class="gifts-row">${badges}</div>`;
+}
+
+function renderPost(post) {
+  const liked = userLikedPost(post);
+  const likeCount = postLikesCount(post);
+  const comments = postComments(post);
+  const authorIsYou = currentUser && sameName(post.authorName, currentUser.name);
+
+  return `<article class="post" data-id="${post.id}">
+    <div class="post-header">
+      ${avatarImg(post.authorName, 'post-avatar')}
+      <div class="post-author-block">
+        <div class="post-author-line">
+          <span class="post-author">${escapeHtml(post.authorName)}${authorIsYou ? ' <span class="you-badge">вы</span>' : ''}</span>
+          ${post.hero ? '<span class="hero-badge">🌟 Герой года</span>' : ''}
+          ${post.pinned ? '<span class="pinned-badge">📌 Закреплено</span>' : ''}
+        </div>
+        <div class="post-meta">${escapeHtml(post.time)}</div>
+      </div>
+    </div>
+
+    <div class="post-body">
+      <p class="post-text">${escapeHtml(post.text)}</p>
+      ${postPhotoHtml(post.authorName)}
+      ${post.banner ? (renderCorpPhoto() + renderBanner()) : ''}
+      ${post.achievement ? renderAchievement(post.achievement) : ''}
+    </div>
+
+    ${renderGiftsRow(post)}
+
+    <div class="post-actions">
+      <button type="button" class="action-btn like-btn ${liked ? 'liked' : ''}" data-id="${post.id}">
+        <svg viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span class="like-count">${likeCount}</span>
+      </button>
+      <button type="button" class="action-btn comment-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 11.5c0 4.14-4.03 7.5-9 7.5-1.02 0-2-.14-2.92-.4L4 21l1.05-4.1C3.78 15.53 3 13.6 3 11.5 3 7.36 7.03 4 12 4s9 3.36 9 7.5z"/>
+        </svg>
+        <span class="comment-count">${comments.length}</span>
+      </button>
+      <button type="button" class="action-btn gift-btn" data-id="${post.id}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="8" width="18" height="4"/>
+          <path d="M12 8v13M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+          <path d="M12 8s-2-4-4-4-2 4 4 4zM12 8s2-4 4-4 2 4-4 4z"/>
+        </svg>
+        Подарить
+      </button>
+    </div>
+
+    <div class="comments">
+      <div class="comments-list">
+        ${comments.map(c => renderComment(c)).join('')}
+      </div>
+      <div class="comment-form">
+        ${avatarImg(currentUser.name, 'comment-avatar')}
+        <input type="text" placeholder="Написать комментарий..." maxlength="500">
+        <button type="button" class="comment-submit" title="Отправить">➤</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderFeed() {
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="feed-title">🎄 Лента компании</div>
+    ${getPosts().map(renderPost).join('')}
+  `;
+  updateStats();
+}
+
+function renderWishes() {
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="feed-title">✨ Стена желаний</div>
+    <div class="wish-form">
+      <textarea id="wish-input" placeholder="Напиши новогоднее пожелание коллегам... 🎄" maxlength="500"></textarea>
+      <button id="wish-submit" type="button">Оставить пожелание</button>
+    </div>
+    <div id="wishes-list"></div>
+  `;
+
+  const list = document.getElementById('wishes-list');
+  if (allWishes.length === 0) {
+    list.innerHTML = `<div class="empty-state">Пока пожеланий нет. Будь первым! ✨</div>`;
+  } else {
+    list.innerHTML = allWishes.map(w => `
+      <div class="wish-card">
+        ${avatarImg(w.author_name, 'wish-avatar')}
+        <div style="flex:1;min-width:0;">
+          <div class="wish-author">${escapeHtml(w.author_name)}</div>
+          <div class="wish-meta">${formatTime(w.created_at)}</div>
+          <div class="wish-text">${escapeHtml(w.text)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('wish-submit').addEventListener('click', submitWish);
+  document.getElementById('wish-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submitWish();
+  });
+}
+
+/* ДНИ РОЖДЕНИЯ */
+const MONTHS_RU = [
+  'Январь','Февраль','Март','Апрель','Май','Июнь',
+  'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
+];
+const MONTHS_SHORT = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+
+function daysUntilBirthday(day, month) {
+  const now = new Date();
+  const year = now.getFullYear();
+  let target = new Date(year, month - 1, day);
+  const today = new Date(year, now.getMonth(), now.getDate());
+  if (target < today) target = new Date(year + 1, month - 1, day);
+  return Math.round((target - today) / 86400000);
+}
+
+function renderBirthdays() {
+  const main = document.getElementById('main-content');
+  const sorted = [...allBirthdays].sort((a, b) => a.month - b.month || a.day - b.day);
+
+  const byMonth = Array.from({ length: 12 }, () => []);
+  sorted.forEach(b => { if (b.month >= 1 && b.month <= 12) byMonth[b.month - 1].push(b); });
+
+  const monthHtml = byMonth.map((items, idx) => {
+    if (!items.length) return '';
+    return `<div class="bd-month">
+      <div class="bd-month-title">
+        <span>${MONTHS_RU[idx]}</span>
+        <span class="bd-month-count">${items.length} ${items.length === 1 ? 'человек' : items.length < 5 ? 'человека' : 'человек'}</span>
+      </div>
+      ${items.map(b => {
+        const days = daysUntilBirthday(b.day, b.month);
+        let soon = '';
+        if (days === 0) soon = '<span class="bd-soon">🎉 Сегодня!</span>';
+        else if (days <= 30) soon = `<span class="bd-soon">🎉 через ${days} дн.</span>`;
+        return `<div class="bd-item">
+          <div class="bd-date"><span class="d">${b.day}</span><span class="m">${MONTHS_SHORT[b.month - 1]}</span></div>
+          <div class="bd-info">
+            <div class="bd-name">${escapeHtml(b.name)}</div>
+            ${b.dept ? `<div class="bd-dept">${escapeHtml(b.dept)}</div>` : ''}
+          </div>
+          ${soon}
+          <div class="bd-actions">
+            <button type="button" class="bd-congrats" data-name="${escapeHtml(b.name)}">Поздравить</button>
+            <button type="button" class="bd-del" data-id="${b.id}" title="Удалить">×</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+
+  const monthOptions = MONTHS_RU.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+
+  main.innerHTML = `
+    <div class="feed-title">🎂 Дни рождения</div>
+    <div class="bd-header-card">
+      <div class="bd-header-title">Календарь дней рождения</div>
+      <div class="bd-header-sub">Чтобы никто не забыл поздравить. Можно добавить коллегу или убрать лишнюю запись.</div>
+    </div>
+
+    <div class="bd-form">
+      <div class="bd-form-title">Добавить день рождения</div>
+      <div class="bd-form-row">
+        <input id="bd-name" placeholder="Имя / ФИО" maxlength="60">
+        <input id="bd-dept" placeholder="Отдел (необязательно)" maxlength="60">
+      </div>
+      <div class="bd-form-row">
+        <input id="bd-day" type="number" min="1" max="31" placeholder="День">
+        <select id="bd-month">${monthOptions}</select>
+        <button type="button" class="bd-add-btn" id="bd-add">Добавить</button>
+      </div>
+    </div>
+
+    ${monthHtml || `<div class="empty-state">Пока пусто</div>`}
+  `;
+
+  document.getElementById('bd-add').addEventListener('click', addBirthday);
+}
+
+async function addBirthday() {
+  const name = document.getElementById('bd-name').value.trim();
+  const dept = document.getElementById('bd-dept').value.trim();
+  const day = Number(document.getElementById('bd-day').value);
+  const month = Number(document.getElementById('bd-month').value);
+
+  if (name.length < 2) { alert('Введите имя'); return; }
+  if (!day || day < 1 || day > 31) { alert('Введите день (1–31)'); return; }
+
+  const { data, error } = await supa.from('birthdays').insert({
+    name, dept: dept || '', day, month
+  }).select().single();
+
+  if (error) {
+    if (error.code === '23505') alert('Такой день рождения уже есть');
+    else console.error(error);
+    return;
+  }
+
+  allBirthdays.push(data);
+  renderBirthdays();
+}
+
+async function deleteBirthday(id) {
+  if (String(id).startsWith('def-')) {
+    alert('Это запись из базового списка. Чтобы удалить её насовсем, добавь её через Supabase или попроси админа.');
+    return;
+  }
+  if (!confirm('Удалить запись?')) return;
+  const { error } = await supa.from('birthdays').delete().eq('id', id);
+  if (error) { console.error(error); return; }
+  allBirthdays = allBirthdays.filter(b => b.id !== id);
+  renderBirthdays();
+}
+
+/* ЁЛКА */
+function toyHtml(type, small = false) {
+  const t = TOY_TYPES[type];
+  if (!t) return '';
+  if (t.kind === 'ball') {
+    return `<span class="toy-ball${small ? ' small' : ''}" style="--c:${t.color}"></span>`;
+  }
+  return `<span class="toy-emoji${small ? ' small' : ''}">${t.emoji}</span>`;
+}
+
+function renderTree() {
+  const main = document.getElementById('main-content');
+
+  const slotsHtml = TREE_SLOTS.map(([x, y], i) => {
+    const toy = allTreeToys.find(t => t.slot_index === i);
+    const left = (x / 320 * 100).toFixed(2);
+    const top = (y / 420 * 100).toFixed(2);
+    if (toy) {
+      const label = TOY_TYPES[toy.toy_type]?.label || '';
+      return `<div class="tree-slot occupied" style="left:${left}%;top:${top}%" title="${escapeHtml(toy.user_name)} · ${escapeHtml(label)}">${toyHtml(toy.toy_type)}</div>`;
+    }
+    return `<div class="tree-slot empty" data-slot="${i}" style="left:${left}%;top:${top}%"></div>`;
+  }).join('');
+
+  const names = [...new Set(allTreeToys.map(t => t.user_name))];
+  const statsText = `Игрушек на ёлке: ${allTreeToys.length} / ${TREE_SLOTS.length}` +
+    (names.length ? ` · Украшали: ${names.map(escapeHtml).join(', ')}` : '');
+
+  const pickerHtml = Object.entries(TOY_TYPES).map(([key, t]) => `
+    <button type="button" class="toy-choice ${selectedToy === key ? 'active' : ''}" data-toy="${key}" title="${t.label}">
+      ${toyHtml(key, true)}
+    </button>
+  `).join('');
+
+  main.innerHTML = `
+    <div class="feed-title">🎄 Корпоративная ёлка</div>
+    <div class="tree-card">
+      <div class="tree-sub">Выбери игрушку и повесь её на свободное место. Ёлка общая — украшают все. Максимум 3 игрушки с человека.</div>
+
+      <div class="toy-picker">${pickerHtml}</div>
+
+      <div class="tree-wrap">
+        <svg viewBox="0 0 320 420" aria-hidden="true">
+          <defs>
+            <linearGradient id="treeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2E7D4F"/>
+              <stop offset="1" stop-color="#1B5E3A"/>
+            </linearGradient>
+            <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#6D4C2F"/>
+              <stop offset="1" stop-color="#4E3420"/>
+            </linearGradient>
+          </defs>
+          <rect x="140" y="340" width="40" height="60" rx="4" fill="url(#trunkGrad)"/>
+          <polygon points="160,20 230,150 90,150" fill="url(#treeGrad)"/>
+          <polygon points="160,110 260,250 60,250" fill="url(#treeGrad)"/>
+          <polygon points="160,200 290,350 30,350" fill="url(#treeGrad)"/>
+        </svg>
+        <div class="tree-slots">${slotsHtml}</div>
+      </div>
+
+      <div class="tree-stats">${statsText}</div>
+      <button type="button" class="back-btn" id="tree-back">← Вернуться к ленте</button>
+    </div>
+  `;
+
+  document.getElementById('tree-back').addEventListener('click', () => switchTab('feed'));
+}
+
+async function hangToy(slotIndex, event) {
+  if (!currentUser) return;
+
+  const mine = allTreeToys.filter(t => sameName(t.user_name, currentUser.name));
+  if (mine.length >= MAX_TOYS_PER_USER) {
+    alert(`Ты уже повесил максимум игрушек (${MAX_TOYS_PER_USER}). Дай и другим! 🎄`);
+    return;
+  }
+
+  const existing = allTreeToys.find(t => t.slot_index === slotIndex);
+  if (existing) return;
+
+  const { data, error } = await supa.from('tree_toys').insert({
+    slot_index: slotIndex,
+    toy_type: selectedToy,
+    user_name: currentUser.name,
+  }).select().single();
+
+  if (error) {
+    if (error.code === '23505') alert('Это место уже занято! Выбери другое.');
+    else console.error(error);
+    return;
+  }
+
+  if (!allTreeToys.find(t => t.id === data.id)) allTreeToys.push(data);
+
+  playToySound();
+
+  if (event) {
+    confetti({
+      particleCount: 14, spread: 38,
+      origin: { x: event.clientX / window.innerWidth, y: event.clientY / window.innerHeight },
+      colors: ['#FFFFFF', '#FFE08A', '#D4A017', '#E64646']
+    });
+  }
+
+  renderTree();
+}
+
+function playToySound() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+
+    let ctx = audioCtx && audioCtx.state !== 'closed' ? audioCtx : null;
+    let temp = false;
+    if (!ctx) { ctx = new Ctx(); temp = true; }
+    if (ctx.state === 'suspended') ctx.resume();
+
+    const now = ctx.currentTime;
+    [1567.98, 2093.00].forEach((freq, i) => {
+      const t = now + i * 0.06;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.35);
+    });
+
+    if (temp) {
+      setTimeout(() => {
+        if (ctx.state !== 'closed') ctx.close().catch(() => {});
+      }, 600);
+    }
+  } catch (e) {
+    console.warn('SFX error:', e);
+  }
+}
+
+/* СНЕЖНЫЙ ШАР */
+function renderPredict() {
+  const main = document.getElementById('main-content');
+
+  const particlesHtml = Array.from({ length: 28 }).map(() => {
+    const left = 12 + Math.random() * 76;
+    const top = 12 + Math.random() * 74;
+    const size = 3 + Math.random() * 4;
+    const dur = (2.6 + Math.random() * 2.4).toFixed(2);
+    const delay = (Math.random() * 2.5).toFixed(2);
+    const dx = Math.round((Math.random() - 0.5) * 18);
+    const dy = Math.round(6 + Math.random() * 14);
+    return `<span class="globe-particle" style="left:${left}%;top:${top}%;width:${size}px;height:${size}px;--dur:${dur}s;--delay:${delay}s;--dx:${dx}px;--dy:${dy}px;"></span>`;
+  }).join('');
+
+  main.innerHTML = `
+    <div class="predict-title-row">
+      <div class="feed-title">🔮 Предсказание на 2027</div>
+      <button type="button" class="predict-close" id="predict-close" title="Закрыть и вернуться к ленте">✕</button>
+    </div>
+
+    <div class="fortune-card">
+      <div class="fortune-title">Снежный шар судьбы</div>
+      <div class="fortune-sub">Потряси шар и узнай, что готовит 2027 год</div>
+
+      <div class="globe-wrap">
+        <div class="snow-globe" id="snow-globe">
+          <div class="globe-inner-scene">
+            <div class="globe-star">⭐</div>
+            <div class="globe-tree">🎄</div>
+            <div class="globe-snow-base"></div>
+            ${particlesHtml}
+          </div>
+        </div>
+        <div class="globe-base"></div>
+      </div>
+
+      <div class="fortune-box" id="fortune-box">
+        Нажми на кнопку — и снежный шар покажет, что ждёт тебя в 2027 году ✨
+      </div>
+
+      <div class="fortune-actions">
+        <button type="button" class="fortune-btn" id="fortune-btn">Потрясти шар 🔮</button>
+        <button type="button" class="fortune-copy-btn hidden" id="fortune-copy">Скопировать</button>
+      </div>
+
+      <div class="fortune-back-wrap">
+        <button type="button" class="fortune-back-btn" id="fortune-back">← Вернуться к ленте</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('fortune-btn').addEventListener('click', shakeGlobe);
+  document.getElementById('fortune-copy').addEventListener('click', copyFortune);
+  document.getElementById('predict-close').addEventListener('click', () => switchTab('feed'));
+  document.getElementById('fortune-back').addEventListener('click', () => switchTab('feed'));
+}
+
+function shakeGlobe() {
+  const btn = document.getElementById('fortune-btn');
+  const globe = document.getElementById('snow-globe');
+  const box = document.getElementById('fortune-box');
+  const copyBtn = document.getElementById('fortune-copy');
+
+  if (!globe || btn.disabled) return;
+
+  if (globeTimer) { clearTimeout(globeTimer); globeTimer = null; }
+
+  btn.disabled = true;
+  btn.textContent = 'Трясём шар... ❄️';
+  copyBtn.classList.add('hidden');
+  box.classList.remove('reveal');
+  box.textContent = 'Снежинки кружатся, звёзды шепчут...';
+
+  playGlobeShakeSound();
+
+  globe.classList.remove('shaking');
+  void globe.offsetWidth;
+  globe.classList.add('shaking');
+
+  const rect = globe.getBoundingClientRect();
+  confetti({
+    particleCount: 35, spread: 65,
+    origin: { x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 2) / window.innerHeight },
+    colors: ['#FFFFFF', '#8FC3E8', '#FFE08A', '#D4A017']
+  });
+
+  globeTimer = setTimeout(() => {
+    globeTimer = null;
+    globe.classList.remove('shaking');
+
+    let idx = Math.floor(Math.random() * FORTUNES.length);
+    if (FORTUNES.length > 1 && FORTUNES[idx] === lastFortune) {
+      idx = (idx + 1) % FORTUNES.length;
+    }
+    lastFortune = FORTUNES[idx];
+
+    box.textContent = lastFortune;
+    void box.offsetWidth;
+    box.classList.add('reveal');
+
+    copyBtn.classList.remove('hidden');
+    btn.disabled = false;
+    btn.textContent = 'Потрясти ещё раз 🔮';
+  }, 1400);
+}
+
+function playGlobeShakeSound() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+
+    let ctx = audioCtx && audioCtx.state !== 'closed' ? audioCtx : null;
+    let tempCtx = false;
+    if (!ctx) { ctx = new Ctx(); tempCtx = true; }
+    if (ctx.state === 'suspended') ctx.resume();
+
+    const now = ctx.currentTime;
+
+    const bufferSize = Math.floor(ctx.sampleRate * 1.1);
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.8;
+    filter.frequency.setValueAtTime(350, now);
+    filter.frequency.exponentialRampToValueAtTime(1600, now + 0.35);
+    filter.frequency.exponentialRampToValueAtTime(700, now + 0.85);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.0001, now);
+    noiseGain.gain.linearRampToValueAtTime(0.11, now + 0.12);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 1.05);
+
+    const sparkleNotes = [1046.50, 1318.51, 1567.98, 2093.00, 2637.02, 2093.00, 1567.98];
+    sparkleNotes.forEach((freq, idx) => {
+      const t = now + 0.06 + idx * 0.095;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.02, t + 0.18);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.045, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.32);
+    });
+
+    [1567.98, 2093.00, 3135.96].forEach((freq, i) => {
+      const t = now + 1.18 + i * 0.04;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.6);
+    });
+
+    if (tempCtx) {
+      setTimeout(() => {
+        if (ctx.state !== 'closed') ctx.close().catch(() => {});
+      }, 2100);
+    }
+  } catch (e) {
+    console.warn('SFX error:', e);
+  }
+}
+
+async function copyFortune() {
+  if (!lastFortune) return;
+  const copyBtn = document.getElementById('fortune-copy');
+  try {
+    await navigator.clipboard.writeText(`🔮 Предсказание на 2027: ${lastFortune}`);
+    copyBtn.textContent = 'Скопировано! ✓';
+    setTimeout(() => { copyBtn.textContent = 'Скопировать'; }, 1800);
+  } catch {
+    copyBtn.textContent = 'Не удалось :(';
+    setTimeout(() => { copyBtn.textContent = 'Скопировать'; }, 1800);
+  }
+}
+
+function updateStats() {
+  const posts = getPosts();
+  let totalLikes = posts.reduce((s, p) => s + p.initialLikes, 0) + allLikes.length;
+  let totalComments = allComments.length;
+
+  document.getElementById('stat-likes').textContent = totalLikes.toLocaleString('ru-RU');
+  document.getElementById('stat-comments').textContent = totalComments.toLocaleString('ru-RU');
+  document.getElementById('stat-gifts').textContent = allGifts.length;
+}
+
+function switchTab(tab) {
+  if (globeTimer) { clearTimeout(globeTimer); globeTimer = null; }
+  currentTab = tab;
+  document.querySelectorAll('.menu-item').forEach(m => {
+    m.classList.toggle('active', m.dataset.tab === tab);
+  });
+  if (tab === 'feed') renderFeed();
+  else if (tab === 'wishes') renderWishes();
+  else if (tab === 'bd') renderBirthdays();
+  else if (tab === 'tree') renderTree();
+  else if (tab === 'predict') renderPredict();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function toggleLike(postId) {
+  if (!currentUser) return;
+  const existing = allLikes.find(l => l.post_id === postId && sameName(l.user_name, currentUser.name));
+
+  if (existing) {
+    await supa.from('likes').delete().eq('id', existing.id);
+    allLikes = allLikes.filter(l => l.id !== existing.id);
+  } else {
+    const { data, error } = await supa.from('likes').insert({
+      post_id: postId, user_name: currentUser.name,
+    }).select().single();
+    if (error) { console.error(error); return; }
+    allLikes.push(data);
+  }
+  rerenderFeedSoft();
+}
+
+async function submitComment(postId, text) {
+  if (!currentUser || !text.trim()) return;
+  const { error } = await supa.from('comments').insert({
+    post_id: postId,
+    author_name: currentUser.name,
+    author_dept: currentUser.dept || '',
+    text: text.trim(),
+  });
+  if (error) console.error(error);
+}
+
+async function sendGift(postId, giftType) {
+  if (!currentUser) return;
+  const { error } = await supa.from('gifts').insert({
+    post_id: postId,
+    user_name: currentUser.name,
+    gift_type: giftType,
+  });
+  if (error) console.error(error);
+}
+
+async function submitWish() {
+  const input = document.getElementById('wish-input');
+  const text = input.value.trim();
+  if (!text || !currentUser) return;
+  const { error } = await supa.from('wishes').insert({
+    author_name: currentUser.name,
+    author_dept: currentUser.dept || '',
+    text,
+  });
+  if (error) console.error(error);
+  input.value = '';
+}
+
+function showGiftPicker(btn, postId) {
+  document.querySelectorAll('.gift-picker').forEach(p => p.remove());
+
+  const rect = btn.getBoundingClientRect();
+  const picker = document.createElement('div');
+  picker.className = 'gift-picker';
+  picker.style.position = 'fixed';
+  picker.style.top = (rect.top - 50) + 'px';
+  picker.style.left = rect.left + 'px';
+
+  picker.innerHTML = GIFTS.map(g =>
+    `<button type="button" class="gift-option" data-type="${g.type}" title="${g.label}">${g.emoji}</button>`
+  ).join('');
+
+  document.body.appendChild(picker);
+
+  picker.querySelectorAll('.gift-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      sendGift(postId, opt.dataset.type);
+      picker.remove();
+      confetti({ particleCount: 40, spread: 55, origin: {
+        x: (rect.left + rect.width / 2) / window.innerWidth,
+        y: (rect.top - 40) / window.innerHeight
+      }, colors: ['#5A7BA6','#D4A017','#E64646','#27AE60','#fff'] });
+    });
+  });
+
+  setTimeout(() => {
+    const close = e => {
+      if (!picker.contains(e.target)) {
+        picker.remove();
+        document.removeEventListener('click', close);
+      }
+    };
+    document.addEventListener('click', close);
+  }, 0);
+}
+
+function bigConfetti() {
+  const duration = 1500;
+  const end = Date.now() + duration;
+  (function frame() {
+    confetti({
+      particleCount: 3, angle: 60, spread: 55,
+      origin: { x: 0 }, colors: ['#5A7BA6','#D4A017','#fff']
+    });
+    confetti({
+      particleCount: 3, angle: 120, spread: 55,
+      origin: { x: 1 }, colors: ['#E64646','#27AE60','#fff']
+    });
+    if (Date.now() < end) requestAnimationFrame(frame);
+  })();
+}
+
+function openLightbox(src) {
+  closeLightbox();
+  const box = document.createElement('div');
+  box.className = 'lightbox';
+  box.id = 'lightbox';
+  box.innerHTML = `<img src="${src}" alt="">`;
+  box.addEventListener('click', closeLightbox);
+  document.body.appendChild(box);
+}
+
+function closeLightbox() {
+  const box = document.getElementById('lightbox');
+  if (box) box.remove();
+}
+
+let audioCtx = null;
+let musicPlaying = false;
+let musicLoopTimer = null;
+
+const NOTES = {
+  'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00,
+  'A4': 440.00, 'B4': 493.88, 'C5': 523.25,
+};
+
+const JINGLE = [
+  ['E4',1],['E4',1],['E4',2],
+  ['E4',1],['E4',1],['E4',2],
+  ['E4',1],['G4',1],['C4',1.5],['D4',0.5],['E4',3],
+  ['F4',1],['F4',1],['F4',1.5],['F4',0.5],
+  ['F4',1],['E4',1],['E4',1],['E4',0.5],['E4',0.5],
+  ['E4',1],['D4',1],['D4',1],['E4',1],
+  ['D4',2],['G4',2],
+];
+
+function playNote(freq, dur, startTime) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(0.12, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + dur + 0.05);
+}
+
+function playBell(freq, dur, startTime, volScale = 1) {
+  const partials = [
+    { mult: 2, vol: 0.045 * volScale, type: 'sine',     decay: Math.min(dur, 0.45) },
+    { mult: 3, vol: 0.018 * volScale, type: 'sine',     decay: Math.min(dur, 0.28) },
+    { mult: 4, vol: 0.022 * volScale, type: 'triangle', decay: Math.min(dur, 0.20) },
+  ];
+
+  partials.forEach(p => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = p.type;
+    osc.frequency.value = freq * p.mult;
+
+    gain.gain.setValueAtTime(0, startTime);
+    gain.gain.linearRampToValueAtTime(p.vol, startTime + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + p.decay);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + p.decay + 0.05);
+  });
+}
+
+function scheduleJingle(startAt) {
+  const beat = 0.32;
+  let t = startAt;
+  for (const [note, dur] of JINGLE) {
+    const freq = NOTES[note];
+    const d = dur * beat;
+
+    playNote(freq, d, t);
+    playBell(freq, d, t);
+
+    if (dur >= 2) {
+      playBell(freq, 0.25, t + 0.08, 0.55);
+      playBell(freq, 0.25, t + 0.16, 0.35);
+    }
+
+    t += d;
+  }
+  return t - startAt;
+}
+
+function startMusic() {
+  if (!audioCtx || audioCtx.state === 'closed') {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  musicPlaying = true;
+  const btn = document.getElementById('music-btn');
+  btn.classList.add('playing');
+  btn.textContent = '🔔 Jingle Bells играет';
+
+  function loop() {
+    if (!musicPlaying) return;
+    const dur = scheduleJingle(audioCtx.currentTime + 0.1);
+    musicLoopTimer = setTimeout(loop, dur * 1000 + 800);
+  }
+  loop();
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  const btn = document.getElementById('music-btn');
+  btn.classList.remove('playing');
+  btn.textContent = '🎵 Включить Jingle Bells';
+  if (musicLoopTimer) clearTimeout(musicLoopTimer);
+  if (audioCtx) audioCtx.close().then(() => { audioCtx = null; });
+}
+
+/* РЕГИСТРАЦИЯ */
+function showRegModal() {
+  document.getElementById('reg-modal').classList.remove('hidden');
+  document.getElementById('reg-name').focus();
+}
+
+async function handleRegSubmit() {
+  const name = document.getElementById('reg-name').value.trim();
+  const dept = document.getElementById('reg-dept').value.trim();
+  const err = document.getElementById('reg-error');
+
+  if (name.length < 2) { err.textContent = 'Введите ФИО'; return; }
+
+  err.textContent = '';
+  const btn = document.getElementById('reg-submit');
+  btn.disabled = true;
+  btn.textContent = 'Входим...';
+
+  try {
+    await supa.from('users').insert({ name, dept: dept || '' }).select();
+  } catch (e) {
+    console.warn('Не удалось сохранить в БД:', e);
+  }
+
+  currentUser = { name, dept: dept || '' };
+  localStorage.setItem('corp_user', JSON.stringify(currentUser));
+
+  document.getElementById('reg-modal').classList.add('hidden');
+  await afterLogin();
+}
+
+function logout() {
+  if (!confirm('Сменить пользователя?')) return;
+  localStorage.removeItem('corp_user');
+  location.reload();
+}
+
+async function afterLogin() {
+  document.getElementById('header-user').classList.remove('hidden');
+  document.getElementById('header-name').textContent = currentUser.name;
+  document.getElementById('header-avatar').src =
+    getPhotoCandidates(currentUser.name)[0] || makeGradientAvatar(currentUser.name);
+  document.getElementById('header-avatar').onerror = function () {
+    if (!this.dataset.tried) {
+      this.dataset.tried = 1;
+      this.src = getPhotoCandidates(currentUser.name)[1] || makeGradientAvatar(currentUser.name);
+    } else {
+      this.onerror = null;
+      this.src = makeGradientAvatar(currentUser.name);
+    }
+  };
+
+  await loadAllData();
+  setupRealtime();
+  renderFeed();
+  setTimeout(bigConfetti, 300);
+}
+
+async function init() {
+  const header = document.getElementById('header');
+  const flakes = ['❄','❅','❆'];
+  for (let i = 0; i < 14; i++) {
+    const f = document.createElement('span');
+    f.className = 'snowflake';
+    f.textContent = flakes[i % flakes.length];
+    f.style.left = Math.random() * 100 + '%';
+    f.style.fontSize = (8 + Math.random() * 8) + 'px';
+    f.style.animationDuration = (5 + Math.random() * 8) + 's';
+    f.style.animationDelay = (Math.random() * 8) + 's';
+    header.appendChild(f);
+  }
+
+  const saved = localStorage.getItem('corp_user');
+  if (saved) {
+    try {
+      currentUser = JSON.parse(saved);
+      await afterLogin();
+      return;
+    } catch { localStorage.removeItem('corp_user'); }
+  }
+
+  showRegModal();
+}
+
+/* ОЧИСТКА ТЕСТОВЫХ ДАННЫХ */
+async function cleanupTestData() {
+  if (!confirm('Удалить ВСЕ тестовые данные? Комментарии, лайки, подарки, желания, игрушки, ДР и пользователей. Это необратимо.')) return;
+  const tables = ['comments', 'likes', 'gifts', 'wishes', 'tree_toys', 'birthdays', 'users'];
+  try {
+    for (const t of tables) {
+      await supa.from(t).delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    }
+    alert('Готово. Страница перезагрузится.');
+    location.reload();
+  } catch (e) {
+    console.error(e);
+    alert('Не удалось очистить: ' + (e.message || e));
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  init();
+
+  document.getElementById('reg-submit').addEventListener('click', handleRegSubmit);
+  document.getElementById('reg-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('reg-dept').focus();
+  });
+  document.getElementById('reg-dept').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleRegSubmit();
+  });
+
+  document.getElementById('logout-btn').addEventListener('click', logout);
+
+  // 5 быстрых кликов по логотипу -> показать/скрыть кнопку очистки
+  let logoClicks = 0;
+  let logoClickTimer = null;
+  document.getElementById('logo').addEventListener('click', () => {
+    logoClicks++;
+    if (logoClickTimer) clearTimeout(logoClickTimer);
+    logoClickTimer = setTimeout(() => { logoClicks = 0; }, 2000);
+    if (logoClicks >= 5) {
+      logoClicks = 0;
+      document.getElementById('cleanup-btn').classList.toggle('hidden');
+    }
+  });
+
+  document.getElementById('cleanup-btn').addEventListener('click', cleanupTestData);
+
+  document.querySelectorAll('.menu-item').forEach(el => {
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      const tab = el.dataset.tab;
+      if (tab === currentTab && tab !== 'feed') switchTab('feed');
+      else switchTab(tab);
+    });
+  });
+
+  document.getElementById('music-btn').addEventListener('click', () => {
+    if (musicPlaying) stopMusic(); else startMusic();
+  });
+
+  const main = document.getElementById('main-content');
+
+  main.addEventListener('click', e => {
+    const bdCongrats = e.target.closest('.bd-congrats');
+    if (bdCongrats) {
+      const name = bdCongrats.dataset.name;
+      const text = `🎉 ${name}, с днём рождения! Желаем здоровья, удачи, тёплых людей рядом и чтобы всё задуманное сбывалось! 🎂`;
+      navigator.clipboard.writeText(text).then(() => {
+        bdCongrats.textContent = 'Скопировано ✓';
+        setTimeout(() => { bdCongrats.textContent = 'Поздравить'; }, 1600);
+      }).catch(() => alert(text));
+      confetti({ particleCount: 25, spread: 50, origin: { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight }, colors: ['#FFF4D6','#D4A017','#E64646','#fff'] });
+      return;
+    }
+
+    const bdDel = e.target.closest('.bd-del');
+    if (bdDel) { deleteBirthday(bdDel.dataset.id); return; }
+
+    const toyChoice = e.target.closest('.toy-choice');
+    if (toyChoice) {
+      selectedToy = toyChoice.dataset.toy;
+      document.querySelectorAll('.toy-choice').forEach(b => {
+        b.classList.toggle('active', b.dataset.toy === selectedToy);
+      });
+      return;
+    }
+
+    const emptySlot = e.target.closest('.tree-slot.empty');
+    if (emptySlot) { hangToy(Number(emptySlot.dataset.slot), e); return; }
+
+    const postPhoto = e.target.closest('.post-photo');
+    if (postPhoto) { openLightbox(postPhoto.src); return; }
+
+    const likeBtn = e.target.closest('.like-btn');
+    if (likeBtn) {
+      toggleLike(likeBtn.dataset.id);
+      confetti({
+        particleCount: 15, spread: 40,
+        origin: { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight },
+        colors: ['#E64646','#fff']
+      });
+      return;
+    }
+
+    const commentBtn = e.target.closest('.comment-btn');
+    if (commentBtn) {
+      commentBtn.closest('.post').querySelector('.comment-form input').focus();
+      return;
+    }
+
+    const giftBtn = e.target.closest('.gift-btn');
+    if (giftBtn) {
+      e.stopPropagation();
+      showGiftPicker(giftBtn, giftBtn.dataset.id);
+      return;
+    }
+
+    const submitBtn = e.target.closest('.comment-submit');
+    if (submitBtn) {
+      const postEl = submitBtn.closest('.post');
+      const input = postEl.querySelector('.comment-form input');
+      submitComment(postEl.dataset.id, input.value);
+      input.value = '';
+    }
+  });
+
+  main.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('.comment-form input')) {
+      e.preventDefault();
+      const postEl = e.target.closest('.post');
+      submitComment(postEl.dataset.id, e.target.value);
+      e.target.value = '';
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+});
+
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function formatTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = (now - d) / 1000;
+  if (diff < 60) return 'только что';
+  if (diff < 3600) return Math.floor(diff / 60) + ' мин назад';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' ч назад';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}.${mm}, ${hh}:${mi}`;
+}
+</script>
+</body>
+</html>
