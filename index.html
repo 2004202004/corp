@@ -103,7 +103,6 @@
     100% { transform: translateY(60px) rotate(360deg); opacity: 0; }
   }
 
-  /* === ГИРЛЯНДА ПОД ШАПКОЙ === */
   .garland {
     position: fixed;
     top: 48px;
@@ -200,7 +199,7 @@
     font-weight: bold; padding: 2px 8px; border-radius: 10px;
   }
   .post-body { margin-left: 60px; margin-top: 10px; }
-  .post-text { font-size: 13px; line-height: 1.55; }
+  .post-text { font-size: 13px; line-height: 1.55; white-space: pre-line; }
 
   .post-photo-wrap { margin-top: 12px; }
   .post-photo {
@@ -387,7 +386,6 @@
     text-align: center; color: #999; font-size: 13px;
   }
 
-  /* === ДНИ РОЖДЕНИЯ === */
   .bd-header-card {
     background: linear-gradient(135deg,#FFF4D6,#FFE8A3);
     border-radius: 10px; padding: 16px 18px; margin-bottom: 12px;
@@ -470,7 +468,6 @@
   }
   .bd-del:hover { background: #FDF0F0; }
 
-  /* === СНЕЖНЫЙ ШАР === */
   .predict-title-row {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 12px;
@@ -678,7 +675,6 @@
   }
   .fortune-back-btn:hover { background: rgba(255,255,255,.22); }
 
-  /* === ЁЛКА === */
   .tree-card {
     background: #fff; border-radius: 12px; padding: 20px 16px 22px;
     box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.08);
@@ -754,7 +750,6 @@
   }
   .back-btn:hover { background: #F0F4F8; }
 
-  /* ЗАМЕТНАЯ КНОПКА МУЗЫКИ */
   #music-btn {
     position: fixed; bottom: 22px; right: 22px; z-index: 90;
     height: 54px; padding: 0 22px 0 18px; border-radius: 27px;
@@ -786,7 +781,6 @@
     50% { transform: scale(1.04); }
   }
 
-  /* === КНОПКА ОЧИСТКИ ТЕСТА === */
   #cleanup-btn {
     position: fixed; bottom: 86px; right: 22px; z-index: 91;
     height: 40px; padding: 0 16px; border-radius: 20px;
@@ -799,7 +793,6 @@
   }
   #cleanup-btn:hover { transform: translateY(-1px) scale(1.03); }
 
-  /* === МОБИЛЬНАЯ ВЕРСИЯ === */
   @media (max-width: 900px) {
     .sidebar-right { display: none; }
     .container { padding: 10px; flex-direction: column; gap: 10px; }
@@ -905,15 +898,9 @@
 <button id="cleanup-btn" class="hidden" title="Очистить тестовые данные">🧹 Очистить тест</button>
 
 <script>
-/* =========================================================
-   ⚙️ КОНФИГ SUPABASE
-   ========================================================= */
 const SUPABASE_URL = 'https://vlsgsecsbdzyomgyuilv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RUxalzW1XL-ComK8oKToTA_AxoB-gLo';
 
-/* =========================================================
-   📸 ФОТО
-   ========================================================= */
 const PHOTO_MAP = {
   'Вика': 'vika.jpg',
   'Аня': 'anya.jpg',
@@ -931,9 +918,6 @@ const PHOTO_MAP = {
   'Корпоративный портал': null,
 };
 
-/* =========================================================
-   🔮 ПРЕДСКАЗАНИЯ НА 2027
-   ========================================================= */
 const FORTUNES = [
   '2027 принесёт много интересных проектов — и ни одного скучного созвона в пятницу вечером.',
   'В 2027 году план будет перевыполнен так быстро, что придётся придумывать новые цели.',
@@ -962,9 +946,6 @@ const FORTUNES = [
   'Предсказание: в 2027 году вы точно найдёте время на то, до чего руки не доходили в 2026-м.'
 ];
 
-/* =========================================================
-   🎂 ДНИ РОЖДЕНИЯ
-   ========================================================= */
 const BIRTHDAYS_DEFAULT = [
   { name: 'Аня',   dept: 'Офис',        day: 3,  month: 2 },
   { name: 'Лера',  dept: 'Рук-во',      day: 10, month: 2 },
@@ -987,9 +968,6 @@ const BIRTHDAYS_DEFAULT = [
   { name: 'Саша',  dept: 'Рук-во',      day: 18, month: 12 },
 ];
 
-/* =========================================================
-   🎄 ЁЛКА
-   ========================================================= */
 const TOY_TYPES = {
   'ball-red':    { kind: 'ball',  color: '#E64646', label: 'Красный шар' },
   'ball-gold':   { kind: 'ball',  color: '#D4A017', label: 'Золотой шар' },
@@ -1011,9 +989,6 @@ const TREE_SLOTS = [
 
 const MAX_TOYS_PER_USER = 3;
 
-/* =========================================================
-   🧩 ПОСТЫ
-   ========================================================= */
 function getPosts() {
   return [
     {
@@ -1021,7 +996,7 @@ function getPosts() {
       authorName: 'Корпоративный портал',
       authorDept: '',
       time: '31 декабря, 18:00',
-      text: '🎄 Дорогие коллеги! Этот год был непростым, но мы справились. Давайте вспомним, кем мы можем гордиться. Листайте ленту — впереди много поводов для радости!',
+      text: '🎄 Добро пожаловать в наше новогоднее пространство!\n\nКажется, ещё совсем недавно мы начинали этот год, строили планы, ставили цели, придумывали новое, справлялись с неожиданностями и радовались маленьким и большим победам. А теперь уже за окном мерцают огоньки, в воздухе витает предновогоднее настроение, и самое время немного замедлиться, оглянуться назад и почувствовать приближение праздника.\n\nМы создали это пространство, чтобы вместе поймать новогоднее настроение, вспомнить всё хорошее, что принес нам уходящий год, поделиться улыбками и, конечно, поздравить друг друга с наступающими праздниками!\n\nЗдесь вас ждут приятные сюрпризы, немного праздничной магии, тёплые слова и возможность ещё раз почувствовать, что за всеми рабочими задачами, проектами и достижениями стоят люди, благодаря которым всё это становится возможным.\n\nПусть в эти дни будет больше поводов улыбаться, больше времени на близких, больше уюта, вдохновения и приятных неожиданностей.\n\nСпасибо каждому из вас за этот год, за вашу энергию, идеи, поддержку и вклад в наше общее дело.\n\nУстраивайтесь поудобнее, включайте праздничное настроение и давайте встречать Новый год вместе! ❤️\n\nС наступающим! ✨',
       banner: true, initialLikes: 156,
     },
     {
@@ -1216,9 +1191,7 @@ function getPhotoCandidates(name) {
 function avatarImg(name, cls) {
   const fallback = makeGradientAvatar(name);
   const cands = getPhotoCandidates(name);
-  if (!cands.length) {
-    return `<img class="${cls}" src="${fallback}" alt="${name}">`;
-  }
+  if (!cands.length) return `<img class="${cls}" src="${fallback}" alt="${name}">`;
   const primary = cands[0];
   const secondary = cands[1] || fallback;
   return `<img class="${cls}" src="${primary}" alt="${name}"
@@ -1488,11 +1461,7 @@ function renderWishes() {
   });
 }
 
-/* ДНИ РОЖДЕНИЯ */
-const MONTHS_RU = [
-  'Январь','Февраль','Март','Апрель','Май','Июнь',
-  'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
-];
+const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_SHORT = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 
 function daysUntilBirthday(day, month) {
@@ -1602,13 +1571,10 @@ async function deleteBirthday(id) {
   renderBirthdays();
 }
 
-/* ЁЛКА */
 function toyHtml(type, small = false) {
   const t = TOY_TYPES[type];
   if (!t) return '';
-  if (t.kind === 'ball') {
-    return `<span class="toy-ball${small ? ' small' : ''}" style="--c:${t.color}"></span>`;
-  }
+  if (t.kind === 'ball') return `<span class="toy-ball${small ? ' small' : ''}" style="--c:${t.color}"></span>`;
   return `<span class="toy-emoji${small ? ' small' : ''}">${t.emoji}</span>`;
 }
 
@@ -1640,9 +1606,7 @@ function renderTree() {
     <div class="feed-title">🎄 Корпоративная ёлка</div>
     <div class="tree-card">
       <div class="tree-sub">Выбери игрушку и повесь её на свободное место. Ёлка общая — украшают все. Максимум 3 игрушки с человека.</div>
-
       <div class="toy-picker">${pickerHtml}</div>
-
       <div class="tree-wrap">
         <svg viewBox="0 0 320 420" aria-hidden="true">
           <defs>
@@ -1662,7 +1626,6 @@ function renderTree() {
         </svg>
         <div class="tree-slots">${slotsHtml}</div>
       </div>
-
       <div class="tree-stats">${statsText}</div>
       <button type="button" class="back-btn" id="tree-back">← Вернуться к ленте</button>
     </div>
@@ -1746,7 +1709,6 @@ function playToySound() {
   }
 }
 
-/* СНЕЖНЫЙ ШАР */
 function renderPredict() {
   const main = document.getElementById('main-content');
 
@@ -2194,7 +2156,6 @@ function stopMusic() {
   if (audioCtx) audioCtx.close().then(() => { audioCtx = null; });
 }
 
-/* РЕГИСТРАЦИЯ */
 function showRegModal() {
   document.getElementById('reg-modal').classList.remove('hidden');
   document.getElementById('reg-name').focus();
@@ -2278,7 +2239,6 @@ async function init() {
   showRegModal();
 }
 
-/* ОЧИСТКА ТЕСТОВЫХ ДАННЫХ */
 async function cleanupTestData() {
   if (!confirm('Удалить ВСЕ тестовые данные? Комментарии, лайки, подарки, желания, игрушки, ДР и пользователей. Это необратимо.')) return;
   const tables = ['comments', 'likes', 'gifts', 'wishes', 'tree_toys', 'birthdays', 'users'];
@@ -2307,7 +2267,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('logout-btn').addEventListener('click', logout);
 
-  // 5 быстрых кликов по логотипу -> показать/скрыть кнопку очистки
   let logoClicks = 0;
   let logoClickTimer = null;
   document.getElementById('logo').addEventListener('click', () => {
